@@ -3,12 +3,15 @@
 const {$,P3,hdr,rnd,tween,wait,io,cut,burst,flare,sfx,L0,L1,CU,RM}=GM;
 const LEGENDS=GM.LEGENDS=new Set([146,147,148,149,150,151,174,175,176,201]);
 GM.learn=n=>aprende(n).filter(q=>q[0]<=50).map(q=>q[1]).reverse();GM.defMoves=n=>golpesDe(n,50);
+/* Napanda: one awake move, then its three dream moves. Also repairs teams saved with four awake moves. */
+GM.movesOf=t=>{const m={n:t.n,g:(t.mv?.length?t.mv:GM.defMoves(t.n)).map(k=>({k,pp:0}))};soFracos(m);return m.g.map(g=>g.k)};
+GM.dreamer=n=>!!SONHOS[n];GM.isDream=ehSonho;
 const IV=[31,31,31,31,31,31];GM.stats=n=>conta({n,l:50,iv:IV});
 /* what a Stellamon can hold. Names come from the two games */
 const ITEMS=GM.ITEMS={broa:['Corn Bread','Recovers a little HP every turn.'],figa:['Jet Charm','Lands critical hits more often.'],fili:['Filigree Heart','Makes all of its moves a bit stronger.'],caneca:['Clay Mug','Once per battle, restores HP when it drops to half.'],canela:['Cinnamon Stick','Once per battle, clears a status problem.'],cascaM:['Metal Shell','Takes a little less damage.'],fanf:['Tambourine','Once per battle, raises Attack and Sp. Atk when it is nearly out of energy.']};
-const mon=t=>{const n=t.n,c=GM.stats(n);return{n,name:t.nick||B[n][0],sh:t.shiny?1:0,ty:B[n][1].slice(),max:c.hp,hp:c.hp,c,sg:{at:0,de:0,sa:0,sd:0,ve:0},mv:(t.mv&&t.mv.length?t.mv:GM.defMoves(n)).map(k=>({k,pp:G[k][5]})),it:t.it||null,st:null,tz:0,out:false,sf:false,guard:false,act:null}};
+const mon=t=>{const n=t.n,c=GM.stats(n);return{n,name:t.nick||B[n][0],sh:t.shiny?1:0,ty:B[n][1].slice(),max:c.hp,hp:c.hp,c,sg:{at:0,de:0,sa:0,sd:0,ve:0},mv:GM.movesOf(t).map(k=>({k,pp:G[k][5]})),it:t.it||null,st:null,tz:0,out:false,sf:false,guard:false,act:null}};
 /* abilities are the sequel's: who has which, and how much they change damage */
-const ab=m=>HAB.de(m)[0],abN=m=>HAB.de(m)[1],hw=m=>({m,C:{hp:m.max},sn:m.sn,at:m.act?.at}),doze=(m,on)=>{const a=m.act;if(a)try{HAB.deita({m:{n:a.n,s:m.sh},at:a.at},on)}catch(e){}},moves=m=>m.sn?SONHOS[m.n].map(k=>({k,pp:G[k][5],d:1})):m.mv;
+const ab=m=>HAB.de(m)[0],abN=m=>HAB.de(m)[1],hw=m=>({m,C:{hp:m.max},sn:m.sn,at:m.act?.at}),doze=(m,on)=>{const a=m.act;if(a)try{HAB.deita({m:{n:a.n,s:m.sh},at:a.at},on)}catch(e){}},ready=(m,v)=>!SONHOS[m.n]||ehSonho(v.k)==!!m.sn,moves=m=>m.mv.filter(v=>ready(m,v));
 const COL=t=>TT[t][1],EX={at:'Attack',de:'Defense',sa:'Sp. Atk',sd:'Sp. Def',ve:'Speed'},STN={que:['BURN','was burned','#ff7a3a'],ven:['POISON','was poisoned','#b06ad8'],par:['PARA','is paralyzed','#ffd23a'],son:['SLEEP','fell asleep','#8fa6c8'],gel:['FROZEN','was frozen','#7fe3ff']};
 const mult=(m,k)=>{const s=m.sg[k];return s>=0?(2+s)/2:2/(2-s)},stat=(m,k)=>m.c[k]*mult(m,k)*(k=='ve'&&m.st=='par'?.5:1);
 let S=null;const cap=$('#capt'),say=t=>cap.textContent=t,stageEl=$('#stage'),cine=on=>stageEl.classList.toggle('cine',on);
@@ -25,8 +28,8 @@ const catN={f:'Physical',e:'Special',s:'Support'};
 /* one choice for one Stellamon: a move and its target, or a switch */
 function choose(m,first,taken){return new Promise(res=>{let arm=false,pend=null;const R=$('#row'),X=$('#extra');mark(m);say(m.sn?`${m.name} is sleepwalking. What will it dream?`:`What will ${m.name} do?`);
  const canSF=!S.side[0].sf&&!S.armed&&SF.F[m.n],bn=bench(0).filter(b=>!taken.includes(b));
- const MV=moves(m),any=MV.some(v=>v.pp>0);
- const draw=()=>{R.innerHTML=(any?MV:[{k:'desespero',pp:1}]).map(v=>{const g=G[v.k],c=COL(g[1]);return`<button class="mv" data-k="${v.k}" title="${g[7].replace(/"/g,'&quot;')}" style="--c:${c}" ${v.pp>0?'':'disabled'}><span class="n">${g[0]}<small>${g[1]}${g[3]?', power '+g[3]:', '+catN[g[2]].toLowerCase()}</small></span><span class="pp">${v.pp} / ${g[5]}</span></button>`}).join('')+`<button class="mv" id="sf" aria-pressed="${arm}" ${canSF?'':'disabled'}><span class="n">Stellar Form<small>${S.side[0].sf?'Used this battle':SF.F[m.n]?(arm?'Ready for this turn':'Once per battle'):'Not for '+m.name}</small></span></button>`;
+ const MV=m.mv,can=v=>v.pp>0&&(v.k==='desespero'||ready(m,v)),any=MV.some(can);/* all four stay in view: the ones that wait for sleep, or for waking up, are off */
+ const draw=()=>{R.innerHTML=(any?MV:[{k:'desespero',pp:1}]).map(v=>{const g=G[v.k],c=COL(g[1]);return`<button class="mv" data-k="${v.k}" title="${g[7].replace(/"/g,'&quot;')}" style="--c:${c}" ${can(v)?'':'disabled'}><span class="n">${g[0]}<small>${SONHOS[m.n]&&v.k!=='desespero'&&!ready(m,v)?(ehSonho(v.k)?'Only while asleep':'Only while awake'):g[1]+(g[3]?', power '+g[3]:', '+catN[g[2]].toLowerCase())}</small></span><span class="pp">${v.pp} / ${g[5]}</span></button>`}).join('')+`<button class="mv" id="sf" aria-pressed="${arm}" ${canSF?'':'disabled'}><span class="n">Stellar Form<small>${S.side[0].sf?'Used this battle':SF.F[m.n]?(arm?'Ready for this turn':'Once per battle'):'Not for '+m.name}</small></span></button>`;
   X.innerHTML=(bn.length?'<button class="gl" data-x="sw">Switch</button>':'')+(first?'':'<button class="gl" data-x="back">Back</button>');R.style.gridTemplateColumns=`repeat(${any?MV.length:1},minmax(0,1fr)) 212px`};
  const plates=on=>document.querySelectorAll('#p1 .hp').forEach(b=>{const f=S.side[1].field[+b.dataset.i];b.disabled=!on||!f||f.out;b.classList.toggle('pick',on&&!b.disabled)});
  const done=a=>{R.onclick=X.onclick=$('#p1').onclick=null;plates(false);R.innerHTML=X.innerHTML='';mark(null);if(arm&&a.k)a.sf=true;res(a)};
