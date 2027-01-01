@@ -56,7 +56,7 @@ GM.events=(()=>{
    <div class="modes">${Object.entries(modes).map(([k,[name,desc]],i)=>`
     <button class="gl" data-mode="${k}" ${save.team.length<3&&!['rental','type'].includes(k)?'disabled':''}>
      <small>0${i+1} &nbsp; / &nbsp; ${k==='tower'?'Floor '+(records.tower+1)+' · Best '+records.best:k==='champ'?'Round '+(records.champ+1)+' of 4':(records.wins[k]||0)+' wins'}</small>
-     <b>${name}</b><span>${desc}</span></button>`).join('')}</div>
+     ${GM.face([49,128,150,159,146][i],158)}<b>${name}</b><span>${desc}</span></button>`).join('')}</div>
     <label>Type Challenge rentals &nbsp; <select id="typeDraft">${types.map(t=>'<option>'+t+'</option>').join('')}</select></label>
     <p>${save.team.length<3?'Add three to your team to unlock all challenges.':'Tower and Champion Cup progress is saved after every battle.'}</p>
     <button class="gl sm" data-back>Back</button></section>`;

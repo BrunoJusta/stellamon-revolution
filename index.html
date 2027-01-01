@@ -115,7 +115,7 @@ dl{margin:0}#arena dl div{display:flex;justify-content:space-between;padding:6px
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (prefers-reduced-transparency:reduce){.gl,.who,.sheet{-webkit-backdrop-filter:none;backdrop-filter:none;background:#24225e}.foe .hp{background:#5c1a3c}}
 </style>
-<link rel="stylesheet" href="circuit.css"><link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="circuit.css"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lobby.css"></head>
 <body>
 <main id="stage" data-s="title">
   <canvas id="gl" width="1280" height="720" aria-label="3D scene"></canvas>
@@ -139,14 +139,14 @@ dl{margin:0}#arena dl div{display:flex;justify-content:space-between;padding:6px
     <section class="scr s-pass"><div class="gl pane" id="pcard"></div><div class="gl pane" id="opts"><h3>Trainer</h3><div id="who"></div><h3>Card design</h3><div id="des"></div></div></section>
     <section class="scr s-end"><div id="fin"><h1>Champion of Stella</h1><p>All 12 arenas are yours.</p><p class="cred">Creatures, people and world by Bruno Justa. Code and music by Claude, with Bruno.</p><button class="go" id="theend">Back to the start</button></div></section>
     <section class="scr s-hall"><div class="gl" id="hallBar"><button class="gl" id="prevAward" aria-label="Previous trophy">‹</button><div><b id="award"></b><small id="awardNote"></small></div><button class="gl" id="nextAward" aria-label="Next trophy">›</button></div></section>
-    <header id="menu"><nav id="nav" class="gl" aria-label="Screens"><button data-go="map">Arenas</button><button data-go="team">Team</button><button data-go="pass">Battle Pass</button><button id="cup">★ Island Cup</button><button id="challenge">Challenges</button><button data-go="hall">Trophies</button></nav>
+    <header id="menu"><nav id="nav" class="gl" aria-label="Screens"><button id="lobbyOpen">Lobby</button><button data-go="map">Arenas</button><button data-go="team">Team</button><button data-go="pass">Battle Pass</button><button id="cup">★ Island Cup</button><button id="challenge">Challenges</button><button data-go="hall">Trophies</button></nav>
       <div class="bar2" id="set"><button class="gl pill" id="snd">Sound on</button></div></header>
-    <div class="ov" id="result" hidden></div><div class="ov" id="pick" hidden></div><div id="load" role="status" hidden>Entering the arena</div>
+    <section id="lobby" hidden aria-label="Battle lobby"></section><div class="ov" id="result" hidden></div><div class="ov" id="pick" hidden></div><div id="load" role="status" hidden>Entering the arena</div>
   </div>
 </main>
 <p id="turn">Turn your phone sideways to play.</p>
 <script src="three.min.js"></script>
 <script src="stella.js"></script><script src="roster.js"></script>
-<script src="core.js"></script><script src="architecture.js"></script><script src="arenas.js"></script><script src="battle.js"></script><script src="cup.js"></script><script src="challenges.js"></script><script src="venues.js"></script><script src="hall.js"></script><script src="presentation.js"></script><script src="spectacle.js"></script><script src="menus.js"></script>
+<script src="core.js"></script><script src="architecture.js"></script><script src="arenas.js"></script><script src="battle.js"></script><script src="cup.js"></script><script src="challenges.js"></script><script src="venues.js"></script><script src="hall.js"></script><script src="presentation.js"></script><script src="spectacle.js"></script><script src="lobby.js"></script><script src="menus.js"></script>
 </body>
 </html>

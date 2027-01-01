@@ -56,8 +56,22 @@ GM.venue=(id,root,up)=>{
   GM.load(49).then(()=>{
    if(GM.stage!==root)return;
    for(let i=0;i<3;i++){
-    const bird=new GM.Actor(49);const exit=root.userData.exit;root.userData.exit=()=>{exit?.();bird.drop()};bird.at.voa=1;root.add(bird.o);
-    up.push(dt=>{const a=time*.18+i*.23;bird.o.position.set(Math.sin(a)*17,6.6+i*.63,Math.cos(a)*17);bird.o.rotation.y=a+PI/2;bird.up(dt)})
+    const bird=new GM.Actor(49);const exit=root.userData.exit;root.userData.exit=()=>{exit?.();bird.drop()};bird.at.voa=bird.at.asa=1;bird.o.name="Storker";root.add(bird.o);
+    // Same post-pose rig pass as Stellamon 2 (vida.js). Model 49 starts with raised wings here, so offset the stroke down.
+    up.push(dt=>{
+     const u=time*.18+i*.23;
+     bird.o.position.set(Math.sin(u)*17,6.6+i*.63+Math.sin(u*2)*.47,Math.cos(u)*17);
+     bird.o.rotation.y=u+PI/2;
+     bird.up(dt);
+     const a=bird.at;
+     a.i.rotation.x=.39;
+     if(a.R){
+      const M=a.u.uM.value,beat=.69*Math.sin(time*7-i);
+      E3(M[2],.91);E3(M[3],.91);E3(M[4],-.34);
+      E3(M[0],0,0,-.57+beat);E3(M[1],0,0,.57-beat)
+     }
+     bird.o.rotation.z=.14*Math.sin(u)
+    })
    }
   }).catch(console.warn);
   for(let i=0;i<3;i++){

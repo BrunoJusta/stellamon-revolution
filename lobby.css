@@ -1,0 +1,43 @@
+#lobby{position:absolute;inset:0;pointer-events:auto;background:radial-gradient(ellipse at 82% 80%,#e37effa8,transparent 58%),radial-gradient(ellipse at 10% 45%,#00c7f7a8,transparent 57%),linear-gradient(130deg,#171982f5,#4530cdee 65%,#7414bbee);backdrop-filter:blur(16px);text-align:center;isolation:isolate}
+#lobby:before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(#fff4 1.5px,transparent 2px) 0 0/14px 14px;mask-image:linear-gradient(135deg,#000,transparent 39%,transparent 73%,#000)}
+#lobby header,.player,.tiles,#lobby footer{display:flex;align-items:center}
+#lobby header{position:absolute;inset:24px 44px auto;justify-content:space-between}
+.player,.record{background:#12124e87;border:1px solid #fff5;box-shadow:0 6px 20px #11134a36;border-radius:48px;font-weight:700}
+.player{padding:0 26px 0 3px;text-align:left;gap:12px}
+.player .face{border-radius:50%;background-color:#ffdf77}
+.player small{font-size:10px;display:block;letter-spacing:2px;color:#8efffc}
+.player b{font-size:21px;font-style:italic;line-height:1}
+.record{padding:10px 21px;color:#fff4af}
+#lobby h1{font-size:58px;line-height:1;letter-spacing:-2px;margin:55px auto 49px;color:white;font-weight:900;font-style:italic;text-shadow:0 5px #292570,0 12px 26px #19115488}
+#lobby h1 em{color:#fff085}
+.tiles,#lobby footer{justify-content:center;gap:34px}
+.tiles button,.modes button{--hi:#73fff5;--lo:#1464e7;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 54% 37%,#ffffff66,transparent 43%),linear-gradient(145deg,var(--hi),var(--lo) 78%);border:5px solid white;box-shadow:0 8px #2b226c9c,0 22px 36px #160a663f}
+.tiles button{height:369px;width:302px;transform:skew(-4deg);border-radius:32px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 16px}
+.tiles button:nth-child(2),.modes button:nth-child(4){--hi:#ffe671;--lo:#ff6e28}
+.tiles button:nth-child(3),.modes button:nth-child(5){--hi:#fa9ff8;--lo:#8842f3}
+.tiles button:before,.modes button:before{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 40%,transparent 0 29px,#fff2 30px 39px);z-index:-1}
+.tiles button:after{content:'';position:absolute;bottom:-24px;left:-15px;right:-15px;height:118px;background:linear-gradient(120deg,#171a53,#29265c);transform:rotate(-3deg);z-index:-1}
+.tiles .face{margin-bottom:5px;transform:skew(4deg);filter:drop-shadow(0 10px 3px #24124350)}
+.tiles small{position:absolute;top:11px;left:15px;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:800;color:#211953;background:white}
+.tiles .flare{position:absolute;top:12%;right:7%;font-size:40px;text-shadow:0 0 16px white}
+.tiles strong{font-size:32px;line-height:1.28;letter-spacing:-1px;font-style:italic;font-weight:900}
+.tiles span{font-size:16px;color:var(--hi);font-weight:650}
+#lobby footer{margin:47px auto 0;gap:37px}
+#lobby footer button{display:grid;justify-items:center;gap:8px;width:112px;background:none;border:0;color:white;font-size:16px;font-weight:750;text-shadow:0 2px 6px #1604519c}
+#lobby svg{box-sizing:border-box;width:65px;height:65px;padding:14px;background:white;border-radius:50%;color:#2964cb;box-shadow:0 5px #29247069}
+#lobby [data-action=pass] svg{color:#ae36ce}
+#lobby [data-action=hall] svg{color:#ed8614}
+#lobby [data-action=sound] svg{color:#00a68b}
+#ui #lobby button:is(:hover,:focus-visible),#ui .modes button:is(:hover,:focus-visible){outline:4px solid #ffee69;outline-offset:4px;scale:1.035;filter:none}
+#ui #lobby footer button:is(:hover,:focus-visible){outline:0}
+#lobby footer button:is(:hover,:focus-visible) svg{background:#211b56;color:#fff680;outline:4px solid #fff680}
+#nav #lobbyOpen{color:#ffdc75}
+#ui .challenges{background:linear-gradient(130deg,#203382f7,#4d25a5f5);max-width:1160px}
+.modes{gap:16px}
+.modes button{border:3px solid white;border-radius:21px;align-items:center;padding:11px 9px 16px;text-align:center;gap:6px;justify-content:flex-start}
+.modes button:nth-child(2){--hi:#6fffd1;--lo:#00a687}
+.modes button:nth-child(3){--hi:#ff9fb2;--lo:#e73666}
+.modes button:after{content:'';z-index:-1;background:#18174deF;position:absolute;inset:189px 0 0}
+.modes small{color:#18174d;background:#fff;padding:3px 11px;border-radius:16px;font-weight:800}
+.modes b{font-size:20px}
+.modes span{font-size:14px;line-height:1.25}
