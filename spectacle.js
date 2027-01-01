@@ -84,7 +84,7 @@ GM.reflect=(actor,id)=>{
    gl_Position=projectionMatrix*mvPosition;
   `)
  };
- const mirror=new T.Mesh(body.geometry,mat);mirror.frustumCulled=false;mirror.renderOrder=-2;
+ const mirror=new T.Mesh(body.geometry,mat);actor.mirror=mirror;mirror.frustumCulled=false;mirror.renderOrder=-2;
  body.add(mirror);
  const drop=actor.at.tira.bind(actor.at);
  actor.at.tira=()=>{mat.dispose();drop()}

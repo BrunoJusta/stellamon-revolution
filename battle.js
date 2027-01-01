@@ -11,7 +11,8 @@ const IV=[31,31,31,31,31,31];GM.stats=n=>conta({n,l:50,iv:IV});
 const ITEMS=GM.ITEMS={broa:['Corn Bread','Recovers a little HP every turn.'],figa:['Jet Charm','Lands critical hits more often.'],fili:['Filigree Heart','Makes all of its moves a bit stronger.'],caneca:['Clay Mug','Once per battle, restores HP when it drops to half.'],canela:['Cinnamon Stick','Once per battle, clears a status problem.'],cascaM:['Metal Shell','Takes a little less damage.'],fanf:['Tambourine','Once per battle, raises Attack and Sp. Atk when it is nearly out of energy.']};
 const mon=t=>{const n=t.n,c=GM.stats(n);return{n,name:t.nick||B[n][0],sh:t.shiny?1:0,ty:B[n][1].slice(),max:c.hp,hp:c.hp,c,sg:{at:0,de:0,sa:0,sd:0,ve:0},mv:GM.movesOf(t).map(k=>({k,pp:G[k][5]})),it:t.it||null,st:null,tz:0,out:false,sf:false,guard:false,act:null}};
 /* abilities are the sequel's: who has which, and how much they change damage */
-const ab=m=>HAB.de(m)[0],abN=m=>HAB.de(m)[1],hw=m=>({m,C:{hp:m.max},sn:m.sn,at:m.act?.at}),doze=(m,on)=>{const a=m.act;if(a)try{HAB.deita({m:{n:a.n,s:m.sh},at:a.at},on)}catch(e){}},ready=(m,v)=>!SONHOS[m.n]||ehSonho(v.k)==!!m.sn,moves=m=>m.mv.filter(v=>ready(m,v));
+const ab=m=>HAB.de(m)[0],abN=m=>HAB.de(m)[1],hw=m=>({m,C:{hp:m.max},sn:m.sn,at:m.act?.at}),same=a=>{if(a.mirror?.parent)a.mirror.geometry=a.at.corpo.geometry},/* the floor reflection follows the new model */
+ doze=(m,on)=>{const a=m.act;if(a)try{HAB.deita({m:{n:a.n,s:m.sh},at:a.at},on);same(a)}catch(e){}},unmask=m=>{const a=m.act;try{HAB.sem({m:{n:a.n,s:m.sh},at:a.at});same(a)}catch(e){console.warn(e)}},ready=(m,v)=>!SONHOS[m.n]||ehSonho(v.k)==!!m.sn,moves=m=>m.mv.filter(v=>ready(m,v));
 const COL=t=>TT[t][1],EX={at:'Attack',de:'Defense',sa:'Sp. Atk',sd:'Sp. Def',ve:'Speed'},STN={que:['BURN','was burned','#ff7a3a'],ven:['POISON','was poisoned','#b06ad8'],par:['PARA','is paralyzed','#ffd23a'],son:['SLEEP','fell asleep','#8fa6c8'],gel:['FROZEN','was frozen','#7fe3ff']};
 const mult=(m,k)=>{const s=m.sg[k];return s>=0?(2+s)/2:2/(2-s)},stat=(m,k)=>m.c[k]*mult(m,k)*(k=='ve'&&m.st=='par'?.5:1);
 let S=null;const cap=$('#capt'),say=t=>cap.textContent=t,stageEl=$('#stage'),cine=on=>stageEl.classList.toggle('cine',on);
@@ -49,7 +50,7 @@ const home=(s,i)=>S.double?P3((i?1.95:-1.95)*(s?-1:1),0,s?-3.6:3.7):P3(s?.2:-.2,
 /* ---------- entering and leaving ---------- */
 const never=()=>new Promise(()=>{});
 async function enter(s,i,m,quick){const s0=S;await GM.load(m.n);if(S!==s0)return never();const a=new GM.Actor(m.sf?m.n+300:m.n,s?0:PI,m.sh);GM.reflect(a,S.arena.id);a.side=s;a.ry0=s?0:PI;m.act=a;a.home=home(s,i);a.o.position.copy(a.home);cena.add(a.o);S.acts.add(a);S.side[s].field[i]=m;if(m.giant){a.h*=1.87;a.p.scale.setScalar(1.87)}if(quick)return;GM.hype(.6);const k0=.25;a.o.scale.setScalar(k0);hero(a,i?1:-1);a.flash();sfx('spawn');burst(a.mid,'#ffd96a',22,3.2,4);flare(L1,a.mid.add(P3(0,1,0)),'#ffe2a0',14,.7);await tween(.5,k=>a.o.scale.setScalar(k0+(1-k0)*k+.18*Math.sin(k*PI)));if(m.sh&1){GM.effects.constellation(a,'#ffde5c',false);sfx('up');GM.hype(.92)}
- som.cria(m.n);if(m.st=='son'||m.sn)doze(m,1);if(ab(m)=='disfarce'&&m.broke)try{HAB.sem({m:{n:a.n,s:m.sh},at:a.at})}catch(e){}}
+ som.cria(m.n);if(m.st=='son'||m.sn)doze(m,1);if(ab(m)=='disfarce'&&m.broke&&!m.sf)unmask(m)}
 /* abilities that work on the way in */
 async function arrive(m){if(!S||m.out||ab(m)!='olhar')return;const L=field(1-sideOf(m)).filter(t=>ab(t)!='mente'&&t.sg.at>-6);if(!L.length)return;hero(m.act,1);say(`${m.name}'s ${abN(m)}.`);await wait(.8);for(const t of L)await stage_(t,['at',-1])}
 const leave=m=>{if(m.act){S.acts.delete(m.act);m.act.drop();m.act=null}};
@@ -73,7 +74,7 @@ async function fall(b){b.out=true;b.hp=0;const a=b.act;if(!RM)GM.slow(.45);hero(
   await wait(1.14);trainer.at.cara({boca:'canto'})
  }}
 async function hitOne(am,bm,k){const a=am.act,b=bm.act,g=G[k],c=COL(g[1]);if(bm.guard){sfx('guard');victim(a,b);number(bm,'Blocked');say(`${bm.name} is on guard. Nothing gets through.`);await wait(1);return 0}
- if(ab(bm)=='disfarce'&&!bm.broke&&!bm.sf&&G[k][3]){bm.broke=1;try{HAB.sem({m:{n:b.n,s:bm.sh},at:b.at})}catch(e){}victim(a,b);b.flash();burst(b.mid,'#ffe08a',26,3,3);sfx('guard');number(bm,'Disguise');say(`${bm.name}'s mask took the hit and broke.`);await wait(1.1);return 0}
+ if(ab(bm)=='disfarce'&&!bm.broke&&!bm.sf&&G[k][3]){bm.broke=1;unmask(bm);victim(a,b);b.flash();burst(b.mid,'#ffe08a',26,3,3);sfx('guard');number(bm,'Disguise');say(`${bm.name}'s mask took the hit and broke.`);await wait(1.1);return 0}
  const{n,e,crit,hold}=damage(am,bm,k);if(!e){victim(a,b);number(bm,'No effect');say(`It doesn't affect ${bm.name}.`);await wait(1);return 0}
  const big=e>1||crit;
  am.damage=(am.damage||0)+Math.min(bm.hp,n);
