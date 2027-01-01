@@ -1,0 +1,61 @@
+/* Island circuit — navy, sea glass and warm championship gold */
+:root{--gold:#ffda69;--mint:#71ffe0;--deep:#08132e;--r:15px}
+#stage{font-family:Kanit,'Trebuchet MS',system-ui,sans-serif}
+.gl,.sheet,.pane,.who{background:linear-gradient(125deg,#142c53f5,#080e29f0);border:1px solid #b1dbff47;box-shadow:0 12px 32px #020e303b,inset 0 1px #ffffff18}
+#ui button:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+#ui button:hover:not(:disabled){filter:brightness(1.16)}
+#ui .go{color:#251d2b;background:linear-gradient(115deg,#ffe781,#ffb442);box-shadow:0 4px 0 #b96424,0 6px 26px #e7912140;border-radius:14px;font-weight:800}
+.s-title{background:linear-gradient(63deg,#041339de,transparent 58%)}
+#logo h1{font-style:italic;letter-spacing:-5px;color:white;text-shadow:0 6px #164592,0 12px 35px #0f2445}
+#logo p{letter-spacing:6px;color:var(--gold);text-transform:uppercase;font-weight:800;font-size:26px;margin:12px 0 30px}
+#nav{border-radius:18px;padding:5px}
+#nav button{border-radius:13px;font-size:16px}
+#nav button[aria-current=page]{background:var(--mint);color:var(--deep)}
+#nav #cup{color:var(--gold)}
+#stage:not([data-s=map]) #cup{display:none}
+#progress{position:absolute;bottom:161px;left:45px;padding:7px 17px;border-radius:10px;background:#071433e6;font-size:15px}
+#progress b{color:var(--mint);margin-right:5px}
+#arena{border-radius:20px;overflow:hidden;border-top:5px solid var(--tone);gap:13px;background:linear-gradient(145deg,#13294dfa 25%,#07142af7)}
+#arena h2,.sheet h2{line-height:1.04;font-size:32px;font-style:italic;font-weight:800;letter-spacing:-.8px}
+#arena p,#arena dt,.sheet p{color:#c6d6ef}
+#arena dl div{padding:9px 0;font-size:15px;gap:6px}
+#arena dd{text-align:right}
+#arena .faces{justify-content:space-between;background:#ffffff0b;padding:6px 2px;border-radius:12px}
+#arena .run i{flex:1;height:6px;transform:none;border:0;border-radius:3px;background:#ffffff38}
+#arena .run .done{background:var(--mint)}
+#arena .run .now{background:var(--gold)}
+#arena .go{height:51px;font-size:19px}
+#tabs .tab{position:relative;background:linear-gradient(115deg,#07152af5,#142445ef);border-radius:11px;padding:6px 7px 6px 11px;border-left:4px solid var(--a);box-shadow:0 3px 14px #0003}
+#tabs .tab b{font-size:13px}
+#tabs .tab small{font-size:12px;opacity:.86}
+#tabs .tab[aria-pressed=true]{color:#091937;background:#ffdd75;border-color:#fff1b0;outline:0}
+#tabs .tab[aria-pressed=true] small{color:#091937}
+#box,#dock,#opts,#pcard,.sheet{border-radius:22px}
+#ui .hp{border-radius:14px;border-left:4px solid #63f4d0;background:#091831ed}
+#ui .foe .hp{border-left:1px solid #ffc1cf4a;border-right:4px solid #ff7698;background:#32152bee}
+#ui .hp.act{box-shadow:0 0 0 2px var(--gold)}
+#ui .mv{background:linear-gradient(105deg,#fff 38%,color-mix(in srgb,var(--c) 38%,white));border:0;border-left:8px solid var(--c);border-radius:14px}
+#ui .mv .pp{background:#fff9}
+#ui .mv .n{font-weight:750}
+#ui .pkb[aria-pressed=true]{outline:3px solid var(--mint);background:#235158}
+.eyebrow,#introName small,.draw b{display:block;text-transform:uppercase;letter-spacing:2px;color:var(--mint);font-size:13px;font-weight:700}
+#introName{position:absolute;top:44%;left:8%;font-weight:900;font-size:42px;font-style:italic;background:linear-gradient(100deg,#071537f7,#0b255ed9);padding:13px 48px 17px 26px;border-left:6px solid var(--mint);border-radius:4px 30px 4px 4px}
+#introName[data-side="1"]{left:auto;right:8%;border-color:#ff8ba6}
+#introName[data-side="1"] small{color:#ffacbf}
+.ov{background:#020b26aa}
+.bracket{width:900px;max-width:950px;gap:14px}
+.draw{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;width:100%}
+.draw section{display:grid;grid-template-rows:28px;grid-auto-rows:1fr;align-items:center;gap:9px}
+.draw b{font-size:12px;text-align:center;color:#c0d0f0}
+.draw section div{position:relative;border:1px solid #a6caff40;border-radius:10px;background:#213354}
+.draw section:not(:last-child) div:after{content:'';position:absolute;top:50%;right:-27px;width:26px;border-top:1px solid #a8c9ff70}
+.draw span{display:block;font-weight:600;padding:6px 14px;font-size:15px}
+.draw span+span{border-top:1px solid #a6caff40}
+.draw .mine{color:var(--gold)}
+.draw .lost{opacity:.52}
+.draw section:last-child div{border-color:var(--gold);text-align:center}
+.bracket .two{width:440px}
+@media(prefers-reduced-motion:no-preference){
+ #introName,.sheet{animation:appear .24s ease-out}
+ @keyframes appear{from{opacity:0;translate:0 12px}}
+}

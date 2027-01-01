@@ -1,7 +1,7 @@
-/* arenas: four battle stages plus the island map and the team room. Each one is built on GM.stage and has its own hour and light. */
+/* arenas: twelve battle stages plus the island map and the team room. Each one is built on GM.stage and has its own hour and light. */
 (()=>{'use strict';
 const {P3,hdr,rnd,RM}=GM;
-/* ---------- the four arenas ---------- */
+/* ---------- the arenas ---------- */
 /* boost: moves of this type hit a little harder here, for both sides. crew: the trainers before the leader, [model, name, first picks] */
 GM.ARENAS=[
 {id:'gate',n:'Estela Gate',d:'A morning court between the dunes and the sea.',mode:'Singles',boss:926,rank:'Master',mus:'edgar',boost:'Ground',types:['Ground','Rock','Grass'],team:[196,51,181,110,78,130],hue:['#9fd8ff','#3f8fd0'],crew:[[911,'Tó',[16,19]],[912,'Nela',[64,10]],[914,'Old Zé',[56]],[913,'Apprentice Graça',[23,79]]]},
@@ -47,15 +47,80 @@ const speck=(x,R,n,a,b)=>{for(let i=0;i<n;i++){const q=rnd(7),r=Math.sqrt(rnd())
 const court=(x,m,line,cen,st)=>{x.strokeStyle=line;x.lineWidth=13;x.beginPath();x.arc(0,0,m(7.7),0,7);x.stroke();x.beginPath();x.moveTo(-m(7.7),0);x.lineTo(m(7.7),0);x.stroke();x.beginPath();x.arc(0,0,m(1.75),0,7);x.fillStyle=cen;x.fill();x.lineWidth=12;x.stroke();star(x,m(1.25));x.fillStyle=st;x.fill()};
 const ringTiles=(x,m,a,b,c,e)=>{const N=72,r0=m(10.5),r1=m(12.3),rm=(r0+r1)/2;for(let i=0;i<N;i++){const a0=i/N*PI*2,a1=(i+1)/N*PI*2,am=(a0+a1)/2,P=(q,r)=>[Math.cos(q)*r,Math.sin(q)*r];x.beginPath();x.arc(0,0,r1,a0,a1);x.arc(0,0,r0,a1,a0,true);x.closePath();x.fillStyle=a;x.fill();x.strokeStyle=b;x.lineWidth=5;x.stroke();x.beginPath();x.moveTo(...P(am,r0+10));x.lineTo(...P(a1-.01,rm));x.lineTo(...P(am,r1-10));x.lineTo(...P(a0+.01,rm));x.closePath();x.fillStyle=i%2?b:c;x.fill();x.beginPath();x.arc(...P(am,rm),11,0,7);x.fillStyle=e;x.fill()}};
 const floor=(tex,o={})=>{const e=lay(add(new T.CircleGeometry(13,96),new T.MeshStandardMaterial({map:tex,roughness:.52,envMapIntensity:.55,...o})));e.receiveShadow=true;return e};
-/* the crowd: two instanced meshes that bounce with GM.hype */
-const UT={value:0},UC={value:0},wave=m=>{m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.uniforms.uCh=UC;s.vertexShader='uniform float uT;uniform float uCh;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*1.7+instanceMatrix[3].z*1.3;transformed.y+=abs(sin(uT*(1.6+uCh*5.)+ph))*(.03+uCh*.2);\n#endif')};m.customProgramCacheKey=()=>'wave';return m};
-GM.hype=v=>UC.value=Math.max(UC.value,v);GM.ups.add(dt=>{UT.value+=dt;UC.value=Math.max(0,UC.value-dt*.45)});
 const inst=(g,m,L)=>{const e=new T.InstancedMesh(g,m,Math.max(1,L.length)),o=new T.Object3D,c=new T.Color;L.forEach((q,i)=>{o.position.set(...q.p);o.rotation.set(...(q.r||[0,0,0]));const s=q.s||1;Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);o.updateMatrix();e.setMatrixAt(i,o.matrix);if(q.c)e.setColorAt(i,q.c.isColor?q.c:c.set(q.c))});e.count=L.length;e.frustumCulled=false;G_.add(e);return e};
-const people=(pos,pal,dk=[.35,.7],lights=.2)=>{const skin=['#f1c7a3','#d9a273','#b57c52','#8a5a3a','#f6d7bd'],b=[],h=[],l=[];pos.forEach(([x,y,z,a],i)=>{const s=rnd(.9,1.12);b.push({p:[x,y+.36*s,z],r:[0,a+PI,0],s,c:new T.Color(pal[i*7%pal.length]).multiplyScalar(rnd(...dk))});h.push({p:[x,y+.86*s,z],s,c:skin[i*3%5]});if(rnd()<lights)l.push({p:[x-Math.sin(a)*.28,y+.98,z-Math.cos(a)*.28],c:hdr(['#ffd9a0','#bfe6ff','#ffb3d0'][i%3],rnd(2.5,5))})});
- inst(new T.CapsuleGeometry(.19,.34,3,8),wave(std('#fff',{roughness:.85})),b);inst(new T.SphereGeometry(.15,10,8),wave(std('#fff',{roughness:.7})),h);if(l.length)inst(new T.SphereGeometry(.055,6,5),wave(new T.MeshBasicMaterial({fog:false})),l)};
+/* Each body part shares its spectator's phase. Raise arms at the shoulder,
+   sending a wave from one terrace to the next without per-frame JS loops. */
+const UT={value:0},UC={value:0};
+GM.hype=v=>UC.value=RM?0:Math.max(UC.value,v);
+GM.ups.add(dt=>{if(!RM)UT.value+=dt;UC.value=Math.max(0,UC.value-dt*.45)});
+function fans(geometry,material,list){
+ if(!list.length){geometry.dispose();material.dispose();return}
+ geometry.setAttribute('fan',new T.InstancedBufferAttribute(new Float32Array(list.flatMap(q=>q.fan)),4));
+ material.onBeforeCompile=s=>{
+  s.uniforms.uT=UT;s.uniforms.uCh=UC;
+  s.vertexShader='uniform float uT,uCh; attribute vec4 fan;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  float wave=smoothstep(.15,.95,sin(fan.x-uT*3.4));
+  float cheer=uCh*(.45+.55*wave);
+  float jump=abs(sin(uT*6.+fan.y))*cheer;
+  float angle=fan.z*(.25+cheer*2.35+.2*sin(uT*4.+fan.y));
+  transformed.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*transformed.xy;
+  transformed.y+=(.014*sin(uT*2.+fan.y)+.24*jump)/fan.w;`);
+ };
+ material.customProgramCacheKey=()=>'terrace';
+ inst(geometry,material,list)
+}
+function people(pos,pal,dk=[.35,.7],lights=.2){
+ const skin=['#f1c7a3','#d9a273','#b57c52','#8a5a3a','#f6d7bd'];
+ const shirts=[],heads=[],hair=[],arms=[],legs=[],scarves=[],sticks=[];
+ pos.forEach(([x,y,z,a],i)=>{
+  const s=rnd(.86,1.15),phase=rnd(6.28),tone=skin[i*3%5],team=pal[(i+3)%pal.length];
+  const part=(L,h,c,d=0,arm=0)=>L.push({p:[x+d*s*Math.cos(a),y+h*s,z-d*s*Math.sin(a)],r:[0,a+PI,0],s,c,fan:[a*8+y*.34,phase,arm,s]});
+  part(shirts,.52,new T.Color(pal[i*7%pal.length]).multiplyScalar(rnd(...dk)));
+  part(heads,.91,tone);
+  part(hair,.974,i%7?['#402936','#251c30','#b66a34','#573434','#e2b569'][i%5]:team);
+  if(i%3===0)part(scarves,.72,team);
+  for(const d of [-1,1]){
+   part(legs,.19,'#222642',d*.091);
+   part(arms,.65,tone,d*.177,d);
+  }
+  if(rnd()<lights)part(sticks,.65,hdr(['#ffd9a0','#bfe6ff','#ffb3d0'][i%3],3),.177,1)
+ });
+ const draw=(g,l)=>fans(g,std('#fff'),l);
+ draw(new T.CylinderGeometry(.194,.16,.41,7),shirts);
+ draw(new T.SphereGeometry(.167,8,5),heads);
+ draw(new T.SphereGeometry(.184,8,4,0,PI*2,0,1.62),hair);
+ draw(new T.CylinderGeometry(.192,.19,.09,8),scarves);
+ draw(new T.CylinderGeometry(.075,.067,.37,5),legs);
+ draw(new T.CylinderGeometry(.061,.05,.38,6).translate(0,-.16,0),arms);
+ fans(new T.CylinderGeometry(.027,.027,.29,5).translate(0,-.48,0),new T.MeshBasicMaterial({fog:false}),sticks)
+}
 const PAL=['#f2b01e','#e8586a','#3aa7c9','#e9ecf8','#3a3f9a','#7ac77f','#f6a56a','#b98cff'];
 const stands=({tiers=6,R0=17.5,w=1.6,h0=.9,st=1.05,half=1.18,mat,front,back=1.1,pal=PAL,dk,lights,full=.93})=>{const pr=[new T.Vector2(R0,-.62),new T.Vector2(R0,h0)];for(let k=0;k<tiers;k++){pr.push(new T.Vector2(R0+(k+1)*w,h0+k*st));if(k<tiers-1)pr.push(new T.Vector2(R0+(k+1)*w,h0+(k+1)*st))}const rb=R0+tiers*w+.5;pr.push(new T.Vector2(rb,h0+(tiers-1)*st+back),new T.Vector2(rb,-.62));const pos=[];
- for(const c of[PI/2,PI*1.5]){const e=add(new T.LatheGeometry(pr,72,c-half,half*2),mat);e.receiveShadow=true;if(front)add(new T.CylinderGeometry(R0-.03,R0-.03,h0+.2,72,1,true,c-half,half*2),front,0,(h0+.2)/2-.25,0);for(let k=0;k<tiers;k++){const r=R0+k*w+.85,n=Math.floor(half*2*r/.6);for(let i=1;i<n;i++){if(rnd()>full)continue;const a=c-half+i/n*half*2+rnd(-.004,.004);pos.push([Math.sin(a)*r,h0+k*st,Math.cos(a)*r,a])}}}people(pos,pal,dk,lights)};
+ for(const c of[PI/2,PI*1.5]){const e=add(new T.LatheGeometry(pr,72,c-half,half*2),mat);e.receiveShadow=true;if(front)add(new T.CylinderGeometry(R0-.03,R0-.03,h0+.2,72,1,true,c-half,half*2),front,0,(h0+.2)/2-.25,0);for(let k=0;k<tiers;k++){const r=R0+k*w+.85,n=Math.floor(half*2*r/.6);for(let i=1;i<n;i++){if(rnd()>full)continue;const a=c-half+i/n*half*2+rnd(-.004,.004);pos.push([Math.sin(a)*r,h0+k*st,Math.cos(a)*r,a])}}}
+ // Segment the terraces into bays with handrails, standards and seat bands.
+ const rails=[],posts=[],banners=[],bands=[],caps=[];
+ for(const center of [PI/2,PI*1.5]){
+  const n=32,da=half*2/n;
+  for(let i=0;i<n;i++){
+   const a=center-half+da*(i+.5),at=(r,y)=>[Math.sin(a)*r,y,Math.cos(a)*r];
+   const edge=(list,r,y,h,w,c)=>list.push({p:at(r,y),r:[0,a,0],s:[2*r*Math.tan(da/2)+.015,h,w],c});
+   edge(rails,R0-.09,h0+.38,.056,.065,'#f3d09a');
+   edge(bands,R0-.07,h0-.11,.14,.12,'#fcdb8f');
+   edge(bands,rb-.65,h0+(tiers-1)*st+back,.13,.24,'#e7c68e');
+   if(i%2===0)posts.push({p:at(R0-.09,h0+.16),s:[.073,.51,.073],c:'#675455'});
+   if(i%4===1){
+    const c=pal[(i>>2)%pal.length];
+    edge(banners,R0-.17,h0-.4,.78,.09,c);
+    caps.push({p:at(R0-.24,h0-.4),r:[0,a,.785],s:[.3,.3,.065],c:'#fff3d4'});
+    posts.push({p:at(rb-.65,h0+tiers*st),s:[.08,2.1,.08],c:'#cab985'});
+    edge(banners,rb-.66,h0+tiers*st+.68,.66,.085,c)
+   }
+  }
+ }
+ for(const list of [rails,posts,banners,bands,caps])inst(new T.BoxGeometry(),std('#fff'),list);
+ people(pos,pal,dk,lights)};
+
 const plat=(z,col,mat='#9c93a8')=>{const p=add(new T.CylinderGeometry(1.7,1.95,.46,44),std(mat,{roughness:.6}),0,.23,z);p.receiveShadow=p.castShadow=true;lay(add(new T.TorusGeometry(1.52,.055,8,48),emi(col,4),0,.47,z));add(new T.CylinderGeometry(1.96,1.96,.14,44,1,true),tile(22),0,.09,z)};
 const string=(a,b,sag,step,B_,col='#14123c')=>{const cu=new T.QuadraticBezierCurve3(a,a.clone().add(b).multiplyScalar(.5).add(P3(0,-sag,0)),b),n=Math.max(3,Math.floor(cu.getLength()/step));G_.add(new T.Line(new T.BufferGeometry().setFromPoints(cu.getPoints(36)),new T.LineBasicMaterial({color:col})));for(let i=1;i<n;i++)B_(cu.getPoint(i/n),i)};
 const flagG=(()=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(new Float32Array([-.26,0,0,.26,0,0,0,-.6,0]),3));g.setAttribute('normal',new T.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1]),3));return g})();
@@ -253,7 +318,24 @@ island(up){
  const hf=(x,z)=>{const r=Math.hypot(x*.86,z),n=fbm(x*.03+4,z*.03+8);let y=(1-ss(40,76,r+(n-.5)*34))*9-3.4;y+=(n-.5)*6*(1-ss(40,70,r));const c=Math.hypot(x-34,z+22),v=26*(1-ss(4,32,c))-(1-ss(3,10,c))*15;y+=Math.max(0,v);for(const[a,b,k,q]of[[-40,10,13,2.1],[2,28,15,2.6]]){const d=Math.hypot(x-a,z-b);y=le(q,y,ss(k*.62,k*1.35,d))}return y};
  land(210,170,hf,(x,z,y)=>{const c=Math.hypot(x-34,z+22),n=fbm(x*.12,z*.12);if(c<30&&y>6)return n>.5?'#5a4046':'#46323a';if(y<.9||Math.hypot(x+40,z-10)+n*9<23)return n>.55?'#f2dfae':'#e6cd94';return n>.56?'#4f8a4a':n>.46?'#6ba556':'#8abf68'},0,0,{flatShading:true});
  sea('#1c6aa0',0,1100,{roughness:.18,metalness:.6});for(let i=0;i<3;i++){const g=new T.RingGeometry(63+i*5,64+i*5,90);const e=lay(add(g,new T.MeshBasicMaterial({color:'#dff4ff',transparent:true,opacity:.3-i*.08}),0,.08,0));if(!RM)up.push(()=>e.scale.setScalar(1+Math.sin(GM.clock()*.5-i)*.02))}
- const ring=(x,y,z,c,cen,s=1)=>{const g=new T.Group;g.position.set(x,y,z);g.scale.setScalar(s);G_.add(g);const d=(ge,m,a=0,b=0,e=0)=>add(ge,m,a,b,e,g);d(new T.CylinderGeometry(3.2,3.4,.4,40),std('#efe6d2'),0,.2,0).castShadow=true;lay(d(new T.CircleGeometry(2.5,40),std(cen),0,.42,0));const t=d(new T.LatheGeometry([new T.Vector2(3.4,.2),new T.Vector2(3.4,.8),new T.Vector2(4.4,1),new T.Vector2(4.4,1.5),new T.Vector2(5.4,1.7),new T.Vector2(5.6,2.3),new T.Vector2(5.6,0)],48),std(c,{side:T.DoubleSide}));t.castShadow=t.receiveShadow=true;return g};
+ const ring=(x,y,z,c,cen,s=1)=>{const g=new T.Group;g.position.set(x,y,z);g.scale.setScalar(s);G_.add(g);const d=(ge,m,a=0,b=0,e=0)=>add(ge,m,a,b,e,g);d(new T.CylinderGeometry(3.2,3.4,.4,40),std('#efe6d2'),0,.2,0).castShadow=true;lay(d(new T.CircleGeometry(2.5,40),std(cen),0,.42,0));const t=d(new T.LatheGeometry([new T.Vector2(3.4,.2),new T.Vector2(3.4,.8),new T.Vector2(4.4,1),new T.Vector2(4.4,1.5),new T.Vector2(5.4,1.7),new T.Vector2(5.6,2.3),new T.Vector2(5.6,0)],48),std(c,{side:T.DoubleSide}));t.castShadow=t.receiveShadow=true; // Miniature colonnades, alternating roof panels and a compass inlay.
+ const pillars=[],panels=[],windows=[];
+ for(let i=0;i<32;i++){
+  const a=i*PI/16,rad=(r,h)=>[Math.sin(a)*r,h,Math.cos(a)*r];
+  pillars.push({p:rad(5.56,1.15),s:[.21,2.34,.23],c:'#fff3d4'});
+  panels.push({p:rad(5.2,2.4),s:[1.07,.15,1.39],r:[0,a,0],c:i%4<2?c:'#fff1d2'});
+  windows.push({p:rad(5.57,.82),s:[.56,1.4,.15],r:[0,a,0],c:i%4?'#273254':'#eeba52'})
+ }
+ for(const list of [windows,pillars,panels]){
+  const mesh=inst(new T.BoxGeometry(),std('#fff'),list);g.add(mesh);mesh.castShadow=true
+ }
+ for(const radius of [1.32,2.62])lay(d(new T.RingGeometry(radius-.07,radius,48),std('#fff4ca'),0,.45,0));
+ for(const angle of [0,PI/2]){
+  const needle=d(new T.OctahedronGeometry(1),std('#ffbe3b'),0,.5,0);
+  needle.scale.set(.36,.09,1.16);needle.rotation.y=angle
+ }
+ return g};
+
  ring(-40,hf(-40,10),10,'#c89a68','#f0d8a0');ring(2,hf(2,28),28,'#a8526a','#f6e2c0');
  for(let i=0;i<7;i++){const a=i/7*PI*2,g=add(new T.ConeGeometry(.8,1,4),std(PAL[i%8]),-40+Math.sin(a)*7.4,hf(-40+Math.sin(a)*7.4,10+Math.cos(a)*7.4)+1.1,10+Math.cos(a)*7.4);g.castShadow=true}
  {const x=-56,z=16,y=Math.max(.2,hf(x,z));for(let i=0;i<5;i++)add(new T.CylinderGeometry(1-i*.1,1.1-i*.1,1.5,16),std(i%2?'#d9485a':'#f8f5ee'),x,y+.7+i*1.5,z);add(new T.SphereGeometry(.7,12,10),emi('#fff0c0',5),x,y+8.3,z)}
@@ -282,5 +364,5 @@ room(up){
 
 /* ---------- switching stage ---------- */
 let cur=null,ups=[];GM.ups.add(dt=>{for(const u of ups)u(dt)});GM.cur=()=>cur;
-GM.build=id=>{if(cur===id)return;if(G_){cena.remove(G_);G_.traverse(o=>{o.geometry?.dispose?.();for(const m of[].concat(o.material||[])){m.map?.dispose?.();m.emissiveMap?.dispose?.();m.dispose?.()}o.dispose?.()})}G_=GM.stage=new T.Group;ups=[];const up=[];BUILD[id](up);ups=up;cena.add(G_);cur=id};
+GM.build=id=>{if(cur===id)return;if(G_){cena.remove(G_);G_.traverse(o=>{o.geometry?.dispose?.();for(const m of[].concat(o.material||[])){m.map?.dispose?.();m.emissiveMap?.dispose?.();m.dispose?.()}o.dispose?.()})}G_=GM.stage=new T.Group;UC.value=0;ups=[];const up=[];BUILD[id](up);if(GM.ARENAS.some(a=>a.id===id))GM.architecture(id,inst,up);ups=up;cena.add(G_);cur=id};
 })();
