@@ -113,24 +113,61 @@ async function battle(){while(S&&!S.over){cine(false);wide();paint();const mine=
   if(alive(0).length&&alive(1).length)for(const s of[0,1])for(const m of field(s))if(m.st=='que'||m.st=='ven'){m.hp=Math.max(0,m.hp-Math.max(1,Math.floor(m.max/(m.st=='que'?16:8))));hero(m.act,1);m.act.flash();burst(m.act.mid,STN[m.st][2],14,1.6,3);paint();say(`${m.name} is hurt by its ${m.st=='que'?'burn':'poison'}.`);sfx('hit');await wait(.9);if(m.hp<=0)await fall(m)}
   if(!S)return;if(!alive(1).length)return finale(true);if(!alive(0).length)return finale(false);
   for(const s of[1,0])for(let i=0;i<S.side[s].field.length;i++){const m=S.side[s].field[i];if(!m||!m.out)continue;leave(m);S.side[s].field[i]=null;const b=bench(s);if(!b.length)continue;let c=b[0];if(!s&&b.length>1){cine(false);wide();paint();c=await pickBench('Who goes in next?',b);if(!S)return}await swap(s,i,c)}}}
-async function finale(win){S.over=true;cine(true);paint();const R=GM.save,id=S.arena.id,r=R.rec[id]??={w:0,l:0};if(S.boss&&win)r.clear=1;if(win){r.w++;R.won++;R.streak++;R.best=Math.max(R.best,R.streak)}else{r.l++;R.streak=0}GM.store();const s=win?0:1,w=field(s)[0];S.tr[s].act({ar:[-2.7,0,.2],al:[-2.7,0,-.2]},99);say(win?`${who(1)} is out of Stellamon. ${who(0)} wins the match.`:`${who(0)} is out of Stellamon. ${who(1)} wins the match.`);GM.music(win?'venceu':null,false,.4);GM.hype(1);sfx('cheer');confetti();if(w){hero(w.act,1,1.5,0);const c=GM.camPos,p=w.act.o.position;GM.orbit={c:w.act.mid,r:3.4+w.act.h*1.8,ang:Math.atan2(c.x-p.x,c.z-p.z),spd:.32,h:1.2};GM.focus=w.act}await wait(3.4);if(!S)return;const p=S.tr[s].o.position;cut(P3(p.x+1.8,1.5,p.z+(s?3.4:-3.4)),P3(0,1.75,p.z),30,1);GM.hype(1);await wait(2.4);if(S)GM.result(win,S)}
+async function finale(win){S.over=true;cine(true);paint();if(S.cup)GM.cup.advance(S.cup,win);else{const R=GM.save,id=S.arena.id,r=R.rec[id]??={w:0,l:0};if(S.boss&&win)r.clear=1;if(win){r.w++;R.won++;R.streak++;R.best=Math.max(R.best,R.streak)}else{r.l++;R.streak=0}GM.store()}const s=win?0:1,w=field(s)[0];S.tr[s].act({ar:[-2.7,0,.2],al:[-2.7,0,-.2]},99);say(win?`${who(1)} is out of Stellamon. ${who(0)} wins the match.`:`${who(0)} is out of Stellamon. ${who(1)} wins the match.`);GM.music(win?'venceu':null,false,.4);GM.hype(1);sfx('cheer');const loser=S.tr[1-s],winner=S.tr[s];
+ loser.act({hd:[.52,0,.09],ar:[-.2,0,.06],al:[-.2,0,-.06]},99);
+ if(win)confetti();
+ if(w){hero(w.act,1,1.5,0);const c=GM.camPos,p=w.act.o.position;GM.orbit={c:w.act.mid,r:3.4+w.act.h*1.8,ang:Math.atan2(c.x-p.x,c.z-p.z),spd:.32,h:1.2};GM.focus=w.act}await wait(1.65);if(!S)return;
+ const q=loser.o.position,d=s?1:-1;
+ cut(P3(-1.35*d,1.65,q.z-d*3.7),P3(0,1.6,q.z),31,.6);
+ if(!RM)await tween(1.36,k=>{
+  loser.o.rotation.x=-d*.24*Math.sin(PI*k);
+  loser.act({hd:[.46,.21*Math.sin(k*PI*3),0],ar:[-.42,0,.2],al:[-.1,0,-.1]},3)
+ },io);
+ if(!S)return;
+ const p=winner.o.position;cut(P3(p.x+1.8,1.5,p.z+(s?3.4:-3.4)),P3(0,1.75,p.z),30,1);GM.hype(1);
+ if(!RM)await tween(1.65,k=>{
+  const jump=Math.abs(Math.sin(k*PI*2));
+  p.y=.46+jump*.29;
+  winner.act({ar:[-2.35-.52*jump,0,.43],al:[-1.4-1.28*jump,0,-.45],hd:[-.12,.2*Math.sin(PI*2*k),0]},3)
+ },io);
+ await wait(.8);if(S)GM.result(win,S)}
 GM.confetti=()=>confetti();
 function confetti(){const N=240,m=new T.InstancedMesh(new T.PlaneGeometry(.13,.2),new T.MeshBasicMaterial({side:T.DoubleSide,fog:false}),N),o=new T.Object3D,L=[];for(let i=0;i<N;i++){L.push({p:P3(rnd(-10,10),rnd(6,15),rnd(-11,11)),r:P3(rnd(6),rnd(6),rnd(6)),v:rnd(.9,2.2),w:rnd(2,6)});m.setColorAt(i,hdr(['#f2b01e','#e8586a','#3aa7c9','#fdfdff','#7ac77f','#b98cff'][i%6],1.5))}m.frustumCulled=false;m.userData.up=dt=>{L.forEach((s,i)=>{s.p.y-=s.v*dt;s.p.x+=Math.sin(GM.clock()*1.3+i)*dt*.5;s.r.x+=s.w*dt;s.r.z+=s.w*.6*dt;if(s.p.y<.05)s.p.y=rnd(9,14);o.position.copy(s.p);o.rotation.set(s.r.x,s.r.y,s.r.z);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true};GM.fx.add(m);if(S)S.conf=m}
 /* ---------- start and end ---------- */
 GM.ups.add(dt=>{if(!S)return;S.acts.forEach(a=>a.up(dt));S.fx.up(dt);if(S.fx.tr){GM.shake=Math.max(GM.shake,S.fx.tr*.35);S.fx.tr=0}S.tr.forEach(t=>t.up(dt))});
-GM.quit=()=>{if(!S)return;const s=S;S=null;GM.stopTweens();GM.inBattle=false;GM.slow(1);GM.dim=0;GM.orbit=GM.follow=GM.focus=null;s.acts.forEach(a=>a.drop());s.tr?.forEach(t=>t.drop());GM.fx.children.slice().forEach(c=>GM.fx.remove(c));$('#row').innerHTML=$('#extra').innerHTML='';$('#pick').hidden=true;cine(false);stageEl.classList.remove('intro');GM.crowd(0);L0.intensity=L1.intensity=0;CU.uFlash.value=0;GM.skip=false;ren.toneMappingExposure=1;GM.fxT=1;document.querySelectorAll('.veil').forEach(v=>v.remove())};
+async function walkOn(st,s){
+ if(GM.skip)return;
+ const t=st.tr[s],p=t.o.position,d=s?1:-1,z=p.z,label=$('#introName');
+ label.hidden=false;label.dataset.side=s;
+ label.innerHTML=`<small>${s?st.foe.rank||'Challenger':'Your trainer'}</small>${who(s)}`;
+ say(s?st.arena.n:'Ready for battle');
+ cut(P3(2.6*d,.85,z+d*4.4),P3(0,1.53,z),32,.24);
+ GM.hype(st.boss?.95:.64);
+ if(!RM){
+  GM.ease(P3(-.86*d,1.68,z+d*3.1),P3(0,1.79,z),30,1.35,.4);
+  await tween(.96,k=>{
+   const step=Math.sin(k*4*PI);
+   p.z=z-d*(1-k)*1.12;p.y=.46+.055*Math.abs(step);
+   t.act({ar:[step*.54,0,.12],al:[-step*.54,0,-.12],hd:[0,.16*(1-k),0]},.3)
+  },io);
+  if(S!==st)return
+ }
+ t.act(st.boss&&s?{ar:[-2.24,0,.78],al:[-.44,0,-.74],hd:[.12,0,0]}:{ar:[-1.42,0,.25],al:[-.23,0,-.38],hd:[-.1,.18,0]},1.42);
+ await wait(1.13);label.hidden=true
+}
+GM.quit=()=>{$('#introName').hidden=true;if(!S)return;const s=S;S=null;GM.stopTweens();GM.inBattle=false;GM.slow(1);GM.dim=0;GM.orbit=GM.follow=GM.focus=null;s.acts.forEach(a=>a.drop());s.tr?.forEach(t=>t.drop());GM.fx.children.slice().forEach(c=>GM.fx.remove(c));$('#row').innerHTML=$('#extra').innerHTML='';$('#pick').hidden=true;cine(false);stageEl.classList.remove('intro');GM.crowd(0);L0.intensity=L1.intensity=0;CU.uFlash.value=0;GM.skip=false;ren.toneMappingExposure=1;GM.fxT=1;document.querySelectorAll('.veil').forEach(v=>v.remove())};
 /* the series: four trainers, then whoever runs the arena. Teams are fixed for each trainer, built around the ones Bruno gave them */
 const fin=n=>{const l=LIN.find(q=>q.includes(n));let f=l?l[l.length-1]:n;return ROSTER.includes(f)?f:null},seed=s=>{let q=0;for(const c of s)q=(q*31+c.charCodeAt(0))%2147483647;q=q||7;return()=>(q=(q*16807)%2147483647)/2147483647};
 const squad=(ar,key,base)=>{const R_=seed(ar.id+key),T_=[];for(const n of base){const f=fin(n);if(f&&!T_.includes(f))T_.push(f)}const pool=ROSTER.filter(n=>!LEGENDS.has(n)&&!T_.includes(n)&&B[n][1].some(t=>ar.types.includes(t))).sort((a,b)=>a-b);while(T_.length<6&&pool.length)T_.push(pool.splice(R_()*pool.length|0,1)[0]);return T_};
 GM.foes=ar=>ar.foes??=[...ar.crew.map(([id,name,base],i)=>({id,name,rank:'',team:squad(ar,name,base),skill:[.35,.55,.7,.82][i],items:[0,0,1,2][i],sf:i>2})),{id:ar.boss,name:GM.TR[ar.boss].n,rank:ar.rank,team:squad(ar,'boss',ar.team),skill:.95,items:3,sf:true,boss:true}];
-GM.start=async(arena,team,round)=>{const foe=GM.foes(arena)[round],dbl=arena.mode=='Doubles',me=team.map(mon),N=me.length,ik=Object.keys(ITEMS).sort(()=>Math.random()-.5),f0=foe.team.slice().sort(()=>Math.random()-.5),sfm=foe.sf&&f0.find(n=>SF.F[n]);let f=f0.slice(0,N);if(sfm&&!f.includes(sfm))f[N-1]=sfm;if(arena.id=='sky'&&foe.boss&&!f.includes(28))f[0]=28;const them=f.map((n,i)=>mon({n,it:i<foe.items?ik[i]:null}));
- const ids=[...me,...them].map(m=>m.n);await GM.load(...ids,GM.save.trainer,foe.id);GM.build(arena.id);GM.theme(GM.THEME[arena.id]);
- const st=S={arena,foe,round,boss:!!foe.boss,skill:foe.skill,double:dbl,n:0,over:false,acts:new Set,domes:[],armed:false,fx:{up(){},cam:null,foca:null,tr:0},side:[{tr:GM.save.trainer,team:me,field:dbl?[null,null]:[null],sf:false},{tr:foe.id,team:them,field:dbl?[null,null]:[null],sf:!foe.sf}]};GM.fxT=1.15;S.tr=[new GM.Person(GM.save.trainer,0,.46,9.6,PI),new GM.Person(foe.id,0,.46,-9.6,0)];S.tr.forEach(t=>cena.add(t.o));GM.inBattle=true;
+GM.start=async(arena,team,round,cup=null)=>{const foe=cup?GM.cup.opponent(cup):GM.foes(arena)[round],dbl=arena.mode=='Doubles',me=team.map(mon),N=me.length,ik=Object.keys(ITEMS).sort(()=>Math.random()-.5),f0=foe.team.slice().sort(()=>Math.random()-.5),sfm=foe.sf&&f0.find(n=>SF.F[n]);let f=f0.slice(0,N);if(sfm&&!f.includes(sfm))f[N-1]=sfm;if(!cup&&arena.id=='sky'&&foe.boss&&!f.includes(28))f[0]=28;const them=f.map((n,i)=>mon({n,it:i<foe.items?ik[i]:null}));
+ const trainer=cup?.trainer??GM.save.trainer;const ids=[...me,...them].map(m=>m.n);await GM.load(...ids,trainer,foe.id);GM.build(arena.id);GM.theme(GM.THEME[arena.id]);
+ const st=S={cup,arena,foe,round,boss:!!foe.boss,skill:foe.skill,double:dbl,n:0,over:false,acts:new Set,domes:[],armed:false,fx:{up(){},cam:null,foca:null,tr:0},side:[{tr:trainer,team:me,field:dbl?[null,null]:[null],sf:false},{tr:foe.id,team:them,field:dbl?[null,null]:[null],sf:!foe.sf}]};GM.fxT=1.15;S.tr=[new GM.Person(trainer,0,.46,9.6,PI),new GM.Person(foe.id,0,.46,-9.6,0)];S.tr.forEach(t=>cena.add(t.o));GM.inBattle=true;
  $('#n0').textContent=who(0);$('#n1').textContent=(foe.rank+' '+foe.name).trim();$('#p0').dataset.k=$('#p1').dataset.k='';$('#p0').innerHTML=$('#p1').innerHTML='';GM.music(foe.boss?arena.mus:'treinador');GM.crowd(.05);
- cine(true);stageEl.classList.add('intro');cut(P3(0,24,38),P3(0,2,-4),42,.15);GM.ease(P3(0,7.4,23),P3(0,2,-7),38,round&&!foe.boss?.9:.55,.2);GM.shade(0,.8);say(foe.boss?`${arena.n}. The last battle.`:`${arena.n}. Battle ${round+1} of 5.`);await wait(round&&!foe.boss?2.2:3.9);if(S!==st)return;
- const b=S.tr[1].o.position;cut(P3(2.1,1.45,b.z+3),P3(0,1.75,b.z),27,1);GM.dolly.set(-.16,0,-.08);S.tr[1].act({ar:[-.3,0,-.1],al:[-.3,0,.1],hd:[0,.15,.05]},2);say(foe.boss?`${foe.rank} ${foe.name} runs this arena.`:`${foe.name} wants to battle.`);await wait(2.3);if(S!==st)return;
+ cine(true);stageEl.classList.add('intro');cut(P3(0,24,38),P3(0,2,-4),42,.15);GM.ease(P3(0,7.4,23),P3(0,2,-7),38,round&&!foe.boss?.9:.55,.2);GM.shade(0,.8);say(cup?`Island Cup · ${GM.cup.rounds[round]} · ${arena.n}`:foe.boss?`${arena.n}. The last battle.`:`${arena.n}. Battle ${round+1} of 5.`);await wait(round&&!foe.boss?2.2:3.9);if(S!==st)return;
+ await walkOn(st,1);if(S!==st)return;
  for(let i=0;i<(dbl?2:1);i++){say(`${foe.name} sends out ${them[i].name}.`);await enter(1,i,them[i]);await wait(1.1);if(S!==st)return}
- const a=S.tr[0].o.position;cut(P3(-2.2,1.45,a.z-2.9),P3(0,1.8,a.z),27,1);GM.dolly.set(.16,0,.08);S.tr[0].act({ar:[-1.35,0,.1],al:[-.1,0,-.2]},2);say(`${who(0)} steps up.`);await wait(1.5);if(S!==st)return;
+ await walkOn(st,0);if(S!==st)return;
  for(let i=0;i<(dbl?2:1);i++){say(`Go, ${me[i].name}.`);await enter(0,i,me[i]);await wait(1);if(S!==st)return}
  if(GM.skip){GM.skip=false;cut(...CAM(),36,.32);S.acts.forEach(q=>q.o.scale.setScalar(1))}paint();for(const s of[1,0])for(const m of field(s)){await arrive(m);if(S!==st)return}stageEl.classList.remove('intro');battle().catch(e=>{console.error(e)})};
 GM.tryMove=k=>{const a=S.side[0].field[0].act,b=S.side[1].field[0].act;duel(a,b);return play(k,a,b,G[k])};

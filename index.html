@@ -115,7 +115,7 @@ dl{margin:0}#arena dl div{display:flex;justify-content:space-between;padding:6px
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (prefers-reduced-transparency:reduce){.gl,.who,.sheet{-webkit-backdrop-filter:none;backdrop-filter:none;background:#24225e}.foe .hp{background:#5c1a3c}}
 </style>
-</head>
+<link rel="stylesheet" href="circuit.css"></head>
 <body>
 <main id="stage" data-s="title">
   <canvas id="gl" width="1280" height="720" aria-label="3D scene"></canvas>
@@ -125,12 +125,12 @@ dl{margin:0}#arena dl div{display:flex;justify-content:space-between;padding:6px
       <div class="side" style="left:44px"><div class="who"><span id="n0"></span> <span class="dots" id="d0" role="img"></span></div><div id="p0" style="display:flex;flex-direction:column;gap:8px"></div></div>
       <div class="side foe" style="right:44px"><div class="who"><span class="dots" id="d1" role="img"></span> <span id="n1"></span></div><div id="p1" style="display:flex;flex-direction:column;gap:8px"></div></div>
       <div id="row"></div><div id="extra"></div><div id="fx" aria-hidden="true"></div>
-      <div id="cap"><span class="gl" id="capt" role="status" aria-live="polite"></span></div>
+      <div id="introName" hidden></div><div id="cap"><span class="gl" id="capt" role="status" aria-live="polite"></span></div>
       <div id="top"><button class="gl" id="speed">Speed 1×</button><button class="gl" id="leave">Leave battle</button></div>
       <div id="skip"><button class="gl" id="skipb">Skip intro</button></div>
     </section>
     <section class="scr s-title"><div id="logo"><h1>Stellamon</h1><p>Battle Revolution</p><button class="go" id="begin" disabled>Loading</button></div></section>
-    <section class="scr s-map"><div class="gl pane" id="arena"></div><div id="tabs"></div></section>
+    <section class="scr s-map"><div class="gl pane" id="arena"></div><div id="progress"></div><div id="tabs"></div></section>
     <section class="scr s-team">
       <div class="gl pane" id="box"><div class="seek"><input id="find" type="search" placeholder="Search" aria-label="Search by name" autocomplete="off" spellcheck="false"><select id="filt" aria-label="Filter by type"></select></div><div id="grid"></div></div>
       <div class="gl pane" id="info"></div>
@@ -138,7 +138,7 @@ dl{margin:0}#arena dl div{display:flex;justify-content:space-between;padding:6px
     </section>
     <section class="scr s-pass"><div class="gl pane" id="pcard"></div><div class="gl pane" id="opts"><h3>Trainer</h3><div id="who"></div><h3>Card design</h3><div id="des"></div></div></section>
     <section class="scr s-end"><div id="fin"><h1>Champion of Stella</h1><p>All 12 arenas are yours.</p><p class="cred">Creatures, people and world by Bruno Justa. Code and music by Claude, with Bruno.</p><button class="go" id="theend">Back to the start</button></div></section>
-    <header id="menu"><nav id="nav" class="gl" aria-label="Screens"><button data-go="map">Arenas</button><button data-go="team">Team</button><button data-go="pass">Battle Pass</button></nav>
+    <header id="menu"><nav id="nav" class="gl" aria-label="Screens"><button data-go="map">Arenas</button><button data-go="team">Team</button><button data-go="pass">Battle Pass</button><button id="cup">★ Island Cup</button></nav>
       <div class="bar2" id="set"><button class="gl pill" id="snd">Sound on</button></div></header>
     <div class="ov" id="result" hidden></div><div class="ov" id="pick" hidden></div><div id="load" role="status" hidden>Entering the arena</div>
   </div>
@@ -146,6 +146,6 @@ dl{margin:0}#arena dl div{display:flex;justify-content:space-between;padding:6px
 <p id="turn">Turn your phone sideways to play.</p>
 <script src="three.min.js"></script>
 <script src="stella.js"></script><script src="roster.js"></script>
-<script src="core.js"></script><script src="arenas.js"></script><script src="battle.js"></script><script src="menus.js"></script>
+<script src="core.js"></script><script src="architecture.js"></script><script src="arenas.js"></script><script src="battle.js"></script><script src="cup.js"></script><script src="menus.js"></script>
 </body>
 </html>
