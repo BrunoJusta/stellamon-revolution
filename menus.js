@@ -8,7 +8,7 @@ let cur='title',sel=A.find(a=>a.id==SV.arena)||A[0],pick=SV.team[0]?.n||28,star=
 /* ---------- arenas ---------- */
 const SPOT={gate:[P3(-40,1,10),P3(-34,19,39)],fair:[P3(2,1,28),P3(-16,23,60)],crater:[P3(34,17,-22),P3(20,46,10)],sky:[P3(-8,32,-46),P3(-20,45,-8)]};for(const k in GM.ISLE){const[x,z]=GM.ISLE[k],d=Math.hypot(x,z);SPOT[k]=[P3(x,5,z),P3(x-x/d*34+(z>-60?6:-10),21,z-z/d*34+14)]}
 SV.runs??={};SV.owned??=[];SV.last??={};const cleared=()=>A.filter(a=>SV.rec[a.id]?.clear).length;
-const title=()=>{GM.build('island');GM.theme(GM.THEME.island);GM.cut(P3(20,44,128),P3(0,8,0),38,.1);if(!RM)GM.free=(p,l,t)=>{const a=.16+Math.sin(t*.06)*.5;p.set(Math.sin(a)*128,42,Math.cos(a)*128);l.set(0,10,-4)}};
+const title=()=>GM.showcase.title().catch(console.warn);
 const fly=first=>{const[l,p]=SPOT[sel.id],off=p.clone().sub(l).setY(0).normalize(),r=P3(off.z,0,-off.x).multiplyScalar(6);first?GM.cut(p.clone().add(P3(0,16,22)),l.clone().add(r),36,.15):0;GM.ease(p,l.clone().add(r),34,RM?40:1.7,.22)};
 const needOf=a=>a.mode=='Doubles'?4:3;
 function map(){const r=SV.rec[sel.id]||{w:0,l:0},need=needOf(sel),ok=SV.team.length>=need,F=GM.foes(sel),at=SV.runs[sel.id]||0,f=F[at];
@@ -65,10 +65,10 @@ async function duo(){const k=++tok,n=SV.team[0]?.n;try{await GM.load(SV.trainer,
 $('#who').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;SV.trainer=+b.dataset.t;store();sfx('ui');pass();duo();$(`[data-t="${SV.trainer}"]`).focus({preventScroll:true})};
 $('#des').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;SV.design=+b.dataset.d;store();sfx('ui');pass();$(`[data-d="${SV.design}"]`).focus({preventScroll:true})};
 /* ---------- moving between screens ---------- */
-const clean=()=>{tok++;troupe.forEach(t=>t.drop());troupe=[];GM.fx.children.slice().forEach(c=>GM.fx.remove(c));act?.drop();per?.drop();act=per=null};
+const clean=()=>{GM.showcase.stop();tok++;troupe.forEach(t=>t.drop());troupe=[];GM.fx.children.slice().forEach(c=>{c.userData.cleanup?.();GM.fx.remove(c)});act?.drop();per?.drop();act=per=null};
 const show=s=>{cur=s;stageEl.dataset.s=s;const b=$('#set');s=='battle'?$('#top').prepend(b):$('#menu').append(b);$$('#nav [data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go==s?'page':'false'))};
-GM.go=async s=>{if(busy||s==cur)return;busy=true;const isl=x=>x=='map'||x=='title',same=isl(s)&&isl(cur);if(!same)await GM.shade(1,.22);clean();GM.quit();show(s);note('');
- try{if(s=='map'){if(!same){GM.build('island');GM.theme(GM.THEME.island)}map();fly(!same)}else if(s=='title')title();else if(s=='end')await ending();else{GM.build('room');GM.theme(GM.THEME.room);GM.cut(P3(0,2.2,8.4),P3(0,1,0),32,.35);yaw=.35;if(s=='team'){if(!ROSTER.includes(pick))pick=28;star=false;team();await model()}else{pass();await duo()}}GM.music(s=='end'?'epilogo':'titulo',true,.28)}finally{busy=false}if(!same)GM.shade(0,.35)};
+GM.go=async s=>{if(busy||s==cur)return;busy=true;await GM.shade(1,.22);clean();GM.quit();show(s);note('');
+ try{if(s=='map'){GM.build('island');GM.theme(GM.THEME.island);map();fly(true)}else if(s=='hall'){GM.build('hall');GM.theme(GM.THEME.room);GM.gallery.focus()}else if(s=='title')title();else if(s=='end')await ending();else{GM.build('room');GM.theme(GM.THEME.room);GM.cut(P3(0,2.2,8.4),P3(0,1,0),32,.35);yaw=.35;if(s=='team'){if(!ROSTER.includes(pick))pick=28;star=false;team();await model()}else{pass();await duo()}}GM.music(s=='end'?'epilogo':'titulo',true,.28)}finally{busy=false}GM.shade(0,.35)};
 /* before every battle: who goes in, and in which order */
 function openCup(){
  GM.cup.show(sel,(arena,c)=>{
@@ -76,23 +76,34 @@ function openCup(){
  })
 }
 $('#cup').onclick=openCup;
-function ready(round,cup=null){const need=needOf(sel),foe=cup?GM.cup.opponent(cup):GM.foes(sel)[round],P=$('#pick');let L=(SV.last[sel.mode]||[]).map(n=>SV.team.findIndex(t=>t.n==n)).filter(i=>i>=0).slice(0,need);P.hidden=false;const over=!$('#result').hidden;$('#result').hidden=true;/* opened from the result card: put it away, and bring it back on Back */
- const draw=f=>{P.innerHTML=`<div class="gl sheet choose"><h2>Choose ${need} for this battle</h2><div class="pk">${SV.team.map((t,i)=>{const k=L.indexOf(i);return`<button class="pkb" data-i="${i}" aria-pressed="${k>=0}">${GM.face(t.n,84)}<span>${nameOf(t)}</span><small>${B[t.n][1].join(', ')}</small>${k>=0?`<em>${k+1}</em>`:''}</button>`}).join('')}</div>
- <div class="vs"><span>${(foe.rank+' '+foe.name).trim()} brings ${need} of these</span><div class="faces">${foe.team.map(n=>GM.face(n,54)).join('')}</div></div><p>${L.length<need?`Tap in the order you want to send them. ${need-L.length} to go.`:sel.mode=='Doubles'?'1 and 2 start together.':'1 goes in first.'}</p><div class="two"><button class="gl sm" data-x="no">Back</button><button class="go sm" data-x="go" ${L.length==need?'':'disabled'}>Battle</button></div></div>`;(f!==undefined?P.querySelector(`[data-i="${f}"]`):P.querySelector(L.length==need?'[data-x=go]':'[data-i]'))?.focus({preventScroll:true})};draw();
- P.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sfx('ui');if(b.dataset.x){P.hidden=true;P.onclick=null;if(b.dataset.x=='go'){SV.last[sel.mode]=L.map(i=>SV.team[i].n);store();fight(round,L.map(i=>SV.team[i]),cup)}else if(cup)openCup();else if(over){$('#result').hidden=false;$('#re').focus({preventScroll:true})}return}const i=+b.dataset.i,k=L.indexOf(i);if(k>=0)L.splice(k,1);else if(L.length<need)L.push(i);draw(i)}}
-async function fight(round,team,cup=null){if(busy)return;busy=true;sfx('move');$('#load').hidden=false;await GM.shade(1,.35);clean();GM.quit();show('battle');$('#result').hidden=true;GM.round=round;try{await Promise.race([GM.start(sel,team,round,cup),new Promise(r=>{const t=setInterval(()=>{if(GM.battleState()){clearInterval(t);r()}},60)})]);$('#load').hidden=true}catch(e){console.error(e);GM.quit();$('#load').hidden=true;busy=false;await GM.go('map');$('#arena p').textContent='The arena did not load. Check your connection and try again.';return}busy=false}
+function challenge(){GM.events.open(sel,event=>ready(0,null,event))}
+$('#challenge').onclick=challenge;
+function ready(round,cup=null,event=null){const party=event?.team||SV.team,need=event?3:needOf(sel),foe=event?event.foe:cup?GM.cup.opponent(cup):GM.foes(sel)[round],P=$('#pick');let L=event?[]:(SV.last[sel.mode]||[]).map(n=>party.findIndex(t=>t.n==n)).filter(i=>i>=0).slice(0,need);P.hidden=false;const over=!$('#result').hidden;$('#result').hidden=true;/* opened from the result card: put it away, and bring it back on Back */
+ const draw=f=>{P.innerHTML=`<div class="gl sheet choose">${event?`<div class="eyebrow">${event.title}</div>`:''}<h2>Choose ${need} for this battle</h2><div class="pk">${party.map((t,i)=>{const k=L.indexOf(i);return`<button class="pkb" data-i="${i}" aria-pressed="${k>=0}">${GM.face(t.n,84)}<span>${nameOf(t)}</span><small>${B[t.n][1].join(', ')}</small>${k>=0?`<em>${k+1}</em>`:''}</button>`}).join('')}</div>
+ <div class="vs"><span>${(foe.rank+' '+foe.name).trim()} ${event?.mode==='giant'?'commands a giant':`brings ${need} of these`}</span><div class="faces">${foe.team.map(n=>GM.face(n,54)).join('')}</div></div><p>${L.length<need?`Tap in the order you want to send them. ${need-L.length} to go.`:!event&&sel.mode=='Doubles'?'1 and 2 start together.':'1 goes in first.'}</p><div class="two"><button class="gl sm" data-x="no">Back</button><button class="go sm" data-x="go" ${L.length==need?'':'disabled'}>Battle</button></div></div>`;GM.showcase.lineup(party).catch(console.warn);(f!==undefined?P.querySelector(`[data-i="${f}"]`):P.querySelector(L.length==need?'[data-x=go]':'[data-i]'))?.focus({preventScroll:true})};draw();
+ P.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sfx('ui');if(b.dataset.x){P.hidden=true;P.onclick=null;if(b.dataset.x=='go'){if(!event)SV.last[sel.mode]=L.map(i=>party[i].n);store();fight(round,L.map(i=>party[i]),cup,event)}else if(event)challenge();else if(cup)openCup();else if(over){$('#result').hidden=false;$('#re').focus({preventScroll:true})}return}const i=+b.dataset.i,k=L.indexOf(i);if(k>=0)L.splice(k,1);else if(L.length<need)L.push(i);draw(i)}}
+async function fight(round,team,cup=null,event=null){if(busy)return;busy=true;sfx('move');$('#load').hidden=false;await GM.shade(1,.35);clean();GM.quit();show('battle');$('#result').hidden=true;GM.round=round;try{await Promise.race([GM.start(event?.arena||sel,team,round,cup,event),new Promise(r=>{const t=setInterval(()=>{if(GM.battleState()){clearInterval(t);r()}},60)})]);$('#load').hidden=true}catch(e){console.error(e);GM.quit();$('#load').hidden=true;busy=false;await GM.go('map');$('#arena p').textContent='The arena did not load. Check your connection and try again.';return}busy=false}
 GM.result=(win,S)=>{
+ const report=GM.showcase.report(S);
+ if(S.event){
+  const e=S.event,R=$('#result'),next=win&&(e.mode==='tower'||e.mode==='champ'&&e.index<3);
+  R.hidden=false;
+  R.innerHTML=`<div class="gl sheet"><div class="eyebrow">${e.title}</div><h2>${win?(e.mode==='champ'&&!next?'Champion Cup winner':'Victory'):'Defeat'}</h2>${report}<div class="two"><button class="gl sm" id="home">Arenas</button><button class="go sm" id="again">${next?'Continue':'Challenges'}</button></div></div>`;
+  $('#home').onclick=()=>{R.hidden=true;GM.go('map')};
+  $('#again').onclick=async()=>{R.hidden=true;await GM.go('map');if(next)ready(0,null,GM.events.run(e.mode,sel));else challenge()};
+  $('#again').focus();return
+ }
  if(S.cup){
   const R=$('#result'),title=win?(S.round===2?'Island Cup champion':'Through to the '+GM.cup.rounds[S.round+1].toLowerCase()):'Knocked out';
   R.hidden=false;
-  R.innerHTML=`<div class="gl sheet"><div class="eyebrow">Island Cup · ${GM.cup.rounds[S.round]}</div><h2>${title}</h2><p>${win?'You defeated '+S.foe.name:S.foe.name+' advances'}</p><button class="go" id="bracket">View draw</button></div>`;
+  R.innerHTML=`<div class="gl sheet"><div class="eyebrow">Island Cup · ${GM.cup.rounds[S.round]}</div><h2>${title}</h2>${report}<p>${win?'You defeated '+S.foe.name:S.foe.name+' advances'}</p><button class="go" id="bracket">View draw</button></div>`;
   const button=$('#bracket');button.focus();
   button.onclick=async()=>{R.hidden=true;await GM.go('map');openCup()};
   return
  }
  const R=$('#result'),run=S.round==(SV.runs[sel.id]||0),boss=S.boss;let first=false;if(run){if(win&&!boss)SV.runs[sel.id]=S.round+1;else delete SV.runs[sel.id]}const un=win&&boss&&GM.TR[sel.boss]&&!GM.TR[sel.boss].free,all=cleared()==12&&!SV.end;store();R.hidden=false;
  const msg=win?(boss?`${sel.n} is yours.${un&&SV.rec[sel.id].w&&run?` ${S.foe.name} can now be your trainer.`:''}`:run?`${4-S.round} ${4-S.round==1?'battle':'battles'} left in the series.`:''):(run&&S.round?`${S.foe.name} stopped your run. The series starts again.`:`${S.foe.name} was stronger this time.`);
- R.innerHTML=`<div class="gl sheet"><h2>${win?(boss?'Arena won':'You win'):'You lose'}</h2><p>${msg}</p><div class="pk">${S.side[0].team.map(m=>`<div class="pkb ${m.out?'out':''}">${GM.face(m.n,76)}<span>${m.name}</span><small>${m.out?'Down':m.hp+' / '+m.max}</small></div>`).join('')}</div><div class="two"><button class="gl sm" id="toMap">Arenas</button><button class="go sm" id="re">${all?'Go on':win?(boss?'Next arena':'Next battle'):'Try again'}</button></div></div>`;$('#re').focus({preventScroll:true});
+ R.innerHTML=`<div class="gl sheet"><h2>${win?(boss?'Arena won':'You win'):'You lose'}</h2><p>${msg}</p>${report}<div class="pk">${S.side[0].team.map(m=>`<div class="pkb ${m.out?'out':''}">${GM.face(m.n,76)}<span>${m.name}</span><small>${m.out?'Down':m.hp+' / '+m.max}</small></div>`).join('')}</div><div class="two"><button class="gl sm" id="toMap">Arenas</button><button class="go sm" id="re">${all?'Go on':win?(boss?'Next arena':'Next battle'):'Try again'}</button></div></div>`;$('#re').focus({preventScroll:true});
  const go=s=>{R.hidden=true;GM.go(s)};$('#toMap').onclick=()=>go(all?'end':'map');$('#re').onclick=()=>{if(all)return go('end');if(win&&boss){sel=A.find(a=>!SV.rec[a.id]?.clear)||A[(A.indexOf(sel)+1)%12];SV.arena=sel.id;store();return go('map')}ready(SV.runs[sel.id]||(win?S.round:0))}};
 /* the ending: your trainer and the whole team in the Star League */
 let troupe=[];GM.ups.add(dt=>troupe.forEach(t=>t.up(dt)));

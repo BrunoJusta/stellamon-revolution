@@ -64,7 +64,7 @@ void main(){vec3 sh=texture2D(tS,vUv).rgb,bl=texture2D(tB,vUv).rgb;float z=vz(vU
  float n=fract(sin(dot(vUv*vec2(1280.,720.)+uTime*61.,vec2(12.9898,78.233)))*43758.5453);c+=(n-.5)*.014;
  c=mix(c,vec3(1.),uFlash)*uFade*(1.-uShade);gl_FragColor=vec4(pow(max(c,0.),vec3(1./2.2)),1.);}`,CU);
 const pass=(m,t)=>{fM.material=m;ren.setRenderTarget(t);ren.render(fS,fC)};
-function film(){ren.setRenderTarget(rt);ren.render(cena,cam);mCopy.uniforms.t.value=rt.texture;pass(mCopy,rA);const w=rA.width,h=rA.height;
+function film(){ren.setRenderTarget(rt);ren.render(cena,cam);mCopy.uniforms.t.value=rt.texture;pass(mCopy,rA);if(GM.feed)pass(mCopy,GM.feed);const w=rA.width,h=rA.height;
  for(const k of[1,2.6]){mBlur.uniforms.t.value=rA.texture;mBlur.uniforms.d.value.set(k/w,0);pass(mBlur,rB);mBlur.uniforms.t.value=rB.texture;mBlur.uniforms.d.value.set(0,k/h);pass(mBlur,rA)}
  CU.tS.value=rt.texture;CU.tB.value=rA.texture;pass(mComp,null)}
 const stage=$('#stage');let qual=matchMedia('(pointer:coarse)').matches?1:1.5;
@@ -137,6 +137,13 @@ GM.pauseMusic=h=>{if(mus)h?mus.pause():mus.play().catch(()=>{})};
 const env=(g,t,a,p,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 function tone(f0,f1,a,d,p,type='sine',t0=0){const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(g,t,a,p,d);o.connect(g).connect(mas);o.start(t);o.stop(t+a+d+.05)}
 function noise(type,f0,f1,a,d,p,q=1,t0=0){const t=AC.currentTime+t0,s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(g,t,a,p,d);s.connect(f).connect(g).connect(mas);s.start(t,rnd(1));s.stop(t+a+d+.05)}
+GM.ambience=id=>{
+ if(!AC||!GM.save.sound)return;
+ const i=GM.ARENAS.findIndex(a=>a.id===id);
+ const hz=[360,1900,98,810,220,125,1200,470,660,540,990,330][i];
+ noise('bandpass',hz,hz*.65,.22,1.8,.12,2);
+ if(['garden','fair','stage','sky','league'].includes(id))tone(hz,hz*1.5,.1,.84,.042,'sine',.2)
+};
 const SFX={hit(){noise('lowpass',1400,180,.005,.22,.9);tone(120,42,.005,.28,.9)},big(){noise('lowpass',2200,140,.005,.4,1);tone(150,36,.005,.45,1);noise('highpass',3000,6000,.01,.25,.25)},whoosh(){noise('bandpass',380,2600,.12,.28,.35,1.4)},charge(){tone(180,920,.55,.08,.14,'sawtooth');noise('bandpass',900,5200,.5,.1,.12,3)},shot(){noise('bandpass',3200,600,.01,.4,.4,2);tone(880,220,.01,.3,.18,'triangle')},spawn(){[660,990,1320].forEach((f,i)=>tone(f,f*1.01,.01,.22,.2,'triangle',i*.07))},faint(){tone(330,70,.02,.7,.3,'triangle')},guard(){tone(520,780,.02,.35,.2)},up(){[440,554,659].forEach((f,i)=>tone(f,f,.01,.2,.14,'triangle',i*.08))},down(){[440,370,311].forEach((f,i)=>tone(f,f,.01,.2,.14,'triangle',i*.08))},ui(){tone(880,880,.003,.05,.1,'square')},move(){noise('bandpass',600,1800,.05,.2,.16,1.2)},
  stellar(){[392,523,784,1046,1568].forEach((f,i)=>tone(f,f*1.005,.9,1.6,.13,'sine',i*.14));noise('highpass',5000,9000,1.1,1.3,.1)},cheer(){noise('bandpass',900,1500,.25,1.5,.3,.5)}};
 GM.sfx=k=>{if(!GM.save.sound)return;if(AC)try{SFX[k]()}catch(e){}};
