@@ -112,7 +112,7 @@ $('#nav').onclick=e=>{const b=e.target.closest('[data-go]');if(b){sfx('ui');GM.g
 $('#leave').onclick=()=>{$('#result').hidden=true;GM.go('map')};
 /* settings */
 const snd=$('#snd'),sp=()=>{snd.textContent=SV.sound?'Sound on':'Sound off';$('#speed').textContent='Speed '+SV.speed+'×'};snd.onclick=()=>{GM.audio();SV.sound=!SV.sound;store();GM.mute();sp()};$('#speed').onclick=()=>{SV.speed=SV.speed==1?1.5:SV.speed==1.5?2:1;store();sp()};sp();
-$('#skipb').onclick=()=>{GM.skip=true};
+$('#skipb').onclick=()=>{if(stageEl.classList.contains('intro'))GM.skip=true};
 const lobby=()=>GM.lobby.open(sel);
 $('#lobbyOpen').onclick=async()=>{if(busy)return;if(cur!=='map')await GM.go('map');lobby()};
 $('#begin').onclick=async()=>{if(busy)return;GM.audio();sfx('spawn');await GM.go('map');lobby()};

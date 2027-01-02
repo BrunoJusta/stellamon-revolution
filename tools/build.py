@@ -35,3 +35,12 @@ const sua=k=>k*k*(3-2*k),sai_=k=>1-(1-k)**3,anima=(t,f)=>GM.tween(t*(GM.fxT||1),
 out=[head,rd('base.js'),rd('rig.js'),rd('extra.js'),dad,gente,rd('humanos.js'),mot.replace('const DES={};',''),rd('som.js'),rd('neb.js'),sf,novos,lider,ajuda,fx,l2]
 open('stella.js','w',encoding='utf-8').write('\n'.join(out))
 print(len('\n'.join(out))//1024,'KB')
+
+# stellar.js: the Stellar Form cutscene of A Sky of Memories, redrawn inside the 1280x720 stage of this game
+c=rd('sfcine.js');c=c[:c.index(" /* ---------- a evolução normal")]+" return S})();\n"
+for a,b,n in [("innerHeight",'720',None),("innerWidth",'1280',None),("position:fixed;inset:0;z-index:9","position:absolute;inset:0;z-index:9",1),
+  ("document.body.append(d)","document.getElementById('stage').append(d)",1),("document.body.classList","document.getElementById('stage').classList",2),
+  ("body.sfcena>*:not(#jogo):not(.sfc):not(#defs),body.sfcena>*:not(#jogo):not(.sfc):not(#defs) *{visibility:hidden!important}","#stage.sfcena #ui,#stage.sfcena #ui *{visibility:hidden!important}",1),
+  ("carrega(n),carrega(n+300)","GM.load(n)",1),("OPC.bat?1.3:1","GM.save.speed>1?1.3:1",1),("ren.render(cen,cam)","GM.show(cen,cam)",1),("ren.compile(cen,cam)","GM.warm(cen,cam)",1),("Outfit,Kanit,system-ui","Kanit,system-ui",1)]:
+    k=c.count(a);assert k and (n is None or k==n),(k,a);c=c.replace(a,b)
+open('stellar.js','w',encoding='utf-8').write('/* Built by tools/build.py from sfcine.js of the sequel. Do not edit by hand. */\n'+c)

@@ -31,6 +31,7 @@ O progresso fica guardado no browser (`localStorage`, chave `stm_battle`).
 | `core.js` | Carregamento, imagem de cinema, céu e luz, câmara, som |
 | `arenas.js` | As 12 arenas, a ilha do mapa e a sala da equipa. Equipas dos líderes e treinadores em `GM.ARENAS` |
 | `battle.js` | Regras, itens, adversário, planos de câmara, Stellar Forms |
+| `stellar.js` | Cutscene das Stellar Forms, a mesma de A Sky of Memories. Gerado |
 | `menus.js` | Ecrãs, escolha de equipa, importação, séries, final |
 | `stella.js` | Código da sequela (dados, modelos, golpes, habilidades, líderes). Gerado, não editar à mão |
 | `roster.js`, `p/` | Plantel e modelos 3D. Gerados |

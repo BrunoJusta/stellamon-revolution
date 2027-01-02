@@ -67,6 +67,17 @@ const pass=(m,t)=>{fM.material=m;ren.setRenderTarget(t);ren.render(fS,fC)};
 function film(){ren.setRenderTarget(rt);ren.render(cena,cam);mCopy.uniforms.t.value=rt.texture;pass(mCopy,rA);if(GM.feed)pass(mCopy,GM.feed);const w=rA.width,h=rA.height;
  for(const k of[1,2.6]){mBlur.uniforms.t.value=rA.texture;mBlur.uniforms.d.value.set(k/w,0);pass(mBlur,rB);mBlur.uniforms.t.value=rB.texture;mBlur.uniforms.d.value.set(0,k/h);pass(mBlur,rA)}
  CU.tS.value=rt.texture;CU.tB.value=rA.texture;pass(mComp,null)}
+/* the picture of A Sky of Memories, for its cutscene: soft glow on the lights and the same colour curve */
+const mGlow=sm('uniform sampler2D t;varying vec2 vUv;void main(){vec3 c=min(texture2D(t,vUv).rgb,vec3(14.));gl_FragColor=vec4(c*smoothstep(1.2,2.4,max(c.r,max(c.g,c.b))),1.);}',{t:{value:null}});
+const mSky=sm(`uniform sampler2D tS,tB;varying vec2 vUv;void main(){vec3 c=(texture2D(tS,vUv).rgb+texture2D(tB,vUv).rgb*.36)*1.067;
+ c=mix(c,c*vec3(.62,.85,.96)+vec3(0.,0.,.053),smoothstep(.04,.44,c.g-max(c.r,c.b)));float luz=smoothstep(.07,.82,dot(c,vec3(.24,.68,.08)));c*=mix(vec3(.86,.95,1.09),vec3(1.035,1.,.96),luz);c+=vec3(.006,.009,.021)*(1.-luz);
+ c=mix(c*vec3(.96,.99,1.05),c*vec3(1.02,1.005,.985),smoothstep(.08,.7,dot(c,vec3(.2126,.7152,.0722))));
+ vec3 sh=max(c-.72,0.);c=min(c,.72)+.28*(1.-exp(-sh*3.2));c=pow(max(c,0.),vec3(1.07));c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.065);
+ vec2 q=vUv-.5;c*=1.-dot(q,q)*.45;gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`,{tS:{value:null},tB:{value:null}});
+GM.warm=(s,c)=>{ren.setRenderTarget(rt);ren.compile(s,c)};
+GM.show=(s,c)=>{ren.setRenderTarget(rt);ren.render(s,c);mGlow.uniforms.t.value=rt.texture;pass(mGlow,rA);const w=rA.width,h=rA.height;
+ for(const k of[1,3]){mBlur.uniforms.t.value=rA.texture;mBlur.uniforms.d.value.set(k/w,0);pass(mBlur,rB);mBlur.uniforms.t.value=rB.texture;mBlur.uniforms.d.value.set(0,k/h);pass(mBlur,rA)}
+ mSky.uniforms.tS.value=rt.texture;mSky.uniforms.tB.value=rA.texture;pass(mSky,null)};
 const stage=$('#stage');let qual=matchMedia('(pointer:coarse)').matches?1:1.5;
 function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${s})`;const pr=cl(devicePixelRatio*s,.7,qual);ren.setPixelRatio(pr);ren.setSize(1280,720,false);const w=Math.round(1280*pr),h=Math.round(720*pr);rt.setSize(w,h);rA.setSize(w>>1,h>>1);rB.setSize(w>>1,h>>1);}
 addEventListener('resize',fit);fit();
@@ -106,7 +117,10 @@ GM.ease=(p,l,f=36,k=2.4,d=.5)=>{clear();tP.copy(p);tL.copy(l);tf=f;ck=k;dof=d};G
 GM.slow=v=>slow=v;GM.hitStop=ms=>{if(RM||GM.skip)return;slow=.04;setTimeout(()=>slow=1,ms)};
 GM.ups=new Set;GM.fx=new T.Group;cena.add(GM.fx);
 let last=performance.now(),clock=0;const sv3=P3();GM.clock=()=>clock;
-function frame(now){const raw=(now-last)/1000;last=now;watch(raw);const rdt=Math.min(.05,raw)*(GM.test||1)*(GM.inBattle?GM.save.speed:1);clock+=rdt;const dt=rdt*slow;
+function frame(now){const raw=(now-last)/1000;last=now;
+ /* the Stellar Form cutscene draws on its own, and the battle waits */
+ if(globalThis.CINE){globalThis.CINE();requestAnimationFrame(frame);return}
+ watch(raw);const rdt=Math.min(.05,raw)*(GM.test||1)*(GM.inBattle?GM.save.speed:1);clock+=rdt;const dt=rdt*slow;
  for(let i=TW.length-1;i>=0;i--){const a=TW[i];if(!a)continue;a.t+=dt;const k=Math.min(1,a.t/a.d);a.f(a.e(k));if(k>=1){TW.splice(TW.indexOf(a),1);a.r()}}
  for(const u of[...GM.ups])u(dt);GM.fx.children.slice().forEach(p=>p.userData.up&&p.userData.up(dt));partUp(dt);
  CU.uTime.value=clock%97;SK.tt.value=clock;U3.t.value=clock;
@@ -133,6 +147,8 @@ GM.audio=()=>{if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioCon
 GM.mute=()=>{const on=GM.save.sound;if(mas)mas.gain.value=on?.55:0;OPC.fx=on?2:0;OPC.mus=0;som.volume();if(mus)mus.muted=!on};
 GM.crowd=v=>{if(mur)mur.gain.setTargetAtTime(v,AC.currentTime,.5)};
 GM.music=(k,loop=true,vol=.34)=>{if(musK===k)return;musK=k;const o=mus;if(o){let v=o.volume;const t=setInterval(()=>{v-=.04;if(v<=0){clearInterval(t);o.pause()}else o.volume=v},50)}if(!k){mus=null;return}mus=new Audio('mus/'+k+'.mp3');mus.loop=loop;mus.vol=vol;mus.volume=vol;mus.muted=!GM.save.sound;mus.play().catch(()=>{})};
+GM.duck=h=>{if(mus)mus.volume=mus.vol*(h?.3:1)};
+GM.cutscene=async f=>{GM.duck(1);try{await f()}catch(e){console.error(e);globalThis.CINE=null;stage.classList.remove('sfcena');document.querySelectorAll('.sfc').forEach(q=>q.remove())}finally{GM.duck(0);last=performance.now()}};
 GM.pauseMusic=h=>{if(mus)h?mus.pause():mus.play().catch(()=>{})};
 const env=(g,t,a,p,d)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(p,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
 function tone(f0,f1,a,d,p,type='sine',t0=0){const t=AC.currentTime+t0,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(g,t,a,p,d);o.connect(g).connect(mas);o.start(t);o.stop(t+a+d+.05)}
